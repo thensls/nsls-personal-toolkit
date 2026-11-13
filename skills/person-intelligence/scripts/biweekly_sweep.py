@@ -103,14 +103,17 @@ def list_fathom_meetings_since(email, since_date):
     Returns dict: {"count": N, "meetings": [...], "error": str | None}.
     A None since_date means "all meetings" (first sync for this person).
     """
-    if not email:
+    emails = [email] if isinstance(email, str) else [e for e in (email or []) if e]
+    if not emails or not emails[0]:
         return {"count": 0, "meetings": [], "error": "no email", "skipped": True}
 
     cmd = [
         "python3.12",
         str(SCRIPT_DIR / "fetch_fathom_1on1s.py"),
-        "--email",
-        email,
+    ]
+    for addr in emails:
+        cmd.extend(["--email", addr])
+    cmd += [
         "--list",
         "--json",  # emit JSON lines to stdout (we parse result.stdout below)
     ]
@@ -209,6 +212,9 @@ def build_manifest(vault_path, cache_dir):
     # calls. One gate, two callers — wire both or the sweep quietly disagrees with the
     # roster, which is exactly how 2026-09-13 swept 30 people against a roster of 28.
     reason_overrides = list_relationships.build_reason_overrides(vault_path)
+    # Externals (absent from the org chart) carry their address only in the vault profile.
+    # Without this they got email "" and Fathom/Gmail ingest was skipped silently.
+    profile_emails = list_relationships.build_profile_emails(vault_path)
 
     def apply_reason_override(name, emp_email, reason):
         override = reason_overrides.get(name.lower()) or (
@@ -313,9 +319,17 @@ def build_manifest(vault_path, cache_dir):
             if is_untracked(canonical, "", "key_relationship_external"):
                 continue
             seen_names.add(canonical.lower())
+            ext_emails = profile_emails.get(canonical.lower(), [])
+            if not ext_emails:
+                print(
+                    f"WARNING: '{canonical}' (key_relationship_external) has no `email:` in "
+                    "their vault profile; Fathom and Gmail ingest will be skipped.",
+                    file=sys.stderr,
+                )
             rel_set.append({
                 "name": canonical,
-                "email": "",
+                "email": ext_emails[0] if ext_emails else "",
+                "emails": ext_emails,
                 "slack": "",
                 "title": "",
                 "department": "",
@@ -348,7 +362,9 @@ def build_manifest(vault_path, cache_dir):
         print(f"  [{i}/{len(rel_set)}] {rel['name']} (since {last_synth or 'never'})...", file=sys.stderr)
 
         if fathom_available and rel["email"]:
-            fathom_result = list_fathom_meetings_since(rel["email"], last_synth)
+            fathom_result = list_fathom_meetings_since(
+                rel.get("emails") or [rel["email"]], last_synth
+            )
             rel["fathom"] = fathom_result
         else:
             rel["fathom"] = {
