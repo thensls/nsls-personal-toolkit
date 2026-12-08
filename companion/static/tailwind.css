@@ -751,6 +751,11 @@ body {
 .nsls-coaching-body p { margin: 0 0 0.5rem; }
 .nsls-coaching-body ul { margin: 0 0 0.5rem; padding-left: 1.1rem; }
 .nsls-coaching-body li { margin: 0.2rem 0; }
+/* close-day's second pass still writing the coaching: a small bar in the
+   summary line, visible with the section open or closed. */
+.nsls-coaching-progress { display: inline-flex; align-items: center; gap: 0.5rem; }
+.nsls-coaching-bar { width: 5.5rem; height: 6px; border-radius: 999px; background: var(--nsls-disc-empty); overflow: hidden; }
+.nsls-coaching-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--nsls-teal); transition: width .6s ease; }
 .nsls-coaching > summary:focus-visible { outline: 2px solid var(--nsls-teal); outline-offset: 2px; border-radius: 10px; }
 
 /* Closed day: the date on the left, Open tomorrow on the right. */

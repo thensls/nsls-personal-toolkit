@@ -7,7 +7,8 @@ description: >-
   phrases: close day, end of day, daily summary, wrap up, what did I do today,
   close out the day, daily close, eod, close day -t. Add `-t` (`close day -t`) to
   run against a throwaway test vault so real daily notes are untouched; add `-b`
-  to bypass the visual companion and close in chat.
+  to bypass the visual companion and close in chat. Also: finish my coaching
+  (re-runs the second pass when the companion says the coaching didn't finish).
 ---
 
 # Daily Close
@@ -164,13 +165,65 @@ If `$TC` comes back **empty**, the companion genuinely can't run here — surfac
 
 6. After they say done, re-read the target date's daily note to pick up their changes, then proceed to Step 1 — synthesizing **for the target date only**.
 
-**Report your progress to the companion as you go.** After the click, the Command Center shows a centered progress card that moves with a `close_step:` key in the target note's frontmatter. Set it with a one-line frontmatter edit at each stage (never a whole-file rewrite):
-- `close_step: reading` as soon as the close starts (Step 0.6 and Step 1);
-- `close_step: writing` when you start drafting (Step 3);
-- `close_step: seeding` in the same write that sets `status: closed` (Step 5), so the closed page holds its "Open tomorrow" button ("Setting up tomorrow…") until tomorrow's note has its suggestions;
-- **remove `close_step`** once Step 8 has seeded tomorrow. Never leave it behind: while it says `seeding`, the closed day can't open tomorrow.
+### Step 0.55: The close runs in two passes
 
-In a chat-only close (no companion) these keys are harmless; set them anyway.
+The builder shouldn't wait for the slow part. **Pass 1** closes the day and sets up
+tomorrow from what they marked, in about a minute, behind the centered progress
+card. **Pass 2** then reads everything else (email, Slack, meetings, Claude chats,
+the task board) and writes the coaching, while they open tomorrow.
+
+| | Pass 1: close (here, about a minute) | Pass 2: coaching (in the background, a few minutes) |
+|---|---|---|
+| Reads | the day's note (Step 0.6), the sweep file (Step 0.7), today's and tomorrow's calendar (1a) | the rest of Step 1 (1b onward) |
+| Writes in the day's note | `## Closing Note`, `## Carrying Over`, `## End of Day` suggestions, `## Gratitude` (the builder's own words only, never asked for), the habit log (Step 3.5), `status: closed` | `## Coaching`, `## Insight Reflection`, the Work Log, Meetings, Time Allocation and the other Step 3 sections, the health frontmatter (5a), the Knowledge Base harvest (4c), the role cue (4d) |
+| Writes elsewhere | tomorrow's suggestions (Step 8) | project logs (Step 6), Asana (Step 7), Brain Dump routing, tomorrow's coaching (Step 8b) |
+| Asks the builder | nothing: the click or "done" was the go-ahead, so there's no draft to approve | nothing while it runs; anything that needs a yes waits for the end (below) |
+
+**Pass 1 moves the card.** Set `close_step` in the target note's frontmatter with a
+one-line edit at each stage (never a whole-file rewrite):
+- `close_step: reading` as soon as the close starts;
+- `close_step: writing` when you start writing the pass-1 sections;
+- `close_step: seeding` in the same write that sets `status: closed` (Step 5), so the closed page holds "Open tomorrow" ("Setting up tomorrow…") until tomorrow's note has its suggestions. The same write sets `coaching_step: queued` and `coaching_since: "<local ISO time, now>"`, and removes `close_ready`;
+- **remove `close_step`** once Step 8 has seeded tomorrow's suggestions. Never leave it behind: while it says `seeding`, the closed day can't open tomorrow.
+
+Then say in one line that the day is closed and the coaching is coming, give the
+Step 10 offer to open tomorrow, and start pass 2.
+
+**Pass 2 runs in the background.** Start it as a background agent (the Agent tool,
+general-purpose, `run_in_background`) so this chat stays free: if the builder says
+"open day" meanwhile, run open-day here while pass 2 works. Give the agent the
+target date, the vault path (`$OBSIDIAN_VAULT_PATH`, which is the test vault in test
+mode) and this instruction: *"Read <this skill's own file, e.g. `~/.claude/local-plugins/nsls-personal-toolkit/skills/close-day/SKILL.md`>
+and do pass 2 for <date>, as Step 0.55 describes: the rest of Step 1, Steps 2, 3,
+4c, 4d, 5a, 6 and 7, Brain Dump routing and Step 8b. Do the reading and the
+writing. Don't ask the builder anything. End with a list of what needs their yes
+(Asana creates or completions, Brain Dump routing, harvest items), each with the
+exact change, and a count of the extra things you found."* No background agents
+on this surface: run pass 2 here, right after pass 1. The companion still works
+meanwhile; only this chat is busy.
+
+Pass 2 moves the small bar in the coaching section with `coaching_step` in the
+closed day's frontmatter (one-line edits):
+- `coaching_step: reading` when it starts reading sources;
+- `coaching_step: writing` when it starts writing;
+- **remove `coaching_step` and `coaching_since`** in its last write, after tomorrow's coaching is in (Step 8b). A bar left behind turns into "Didn't finish" after 30 minutes.
+
+Pass 2 writes **one section at a time**: re-read the note right before each edit
+and change only that section, never the whole file. Pass 1's sections are
+finished, so pass 2 doesn't change the Closing Note, Carrying Over or tomorrow's
+suggestions.
+
+**When pass 2 finishes,** tell the builder in a line or two that the coaching is
+in (and how many extra things it found), then show anything that needs their yes
+and carry it out once they answer. If open-day is running, wait for its natural
+pause.
+
+**"Finish my coaching"** (what the companion tells the builder to say when pass 2
+died): find the most recent daily note with `status: closed` and a
+`coaching_step:` key, set `coaching_since` to now, and run pass 2 for that date.
+
+In a chat-only close (`-b`, no companion) the same two passes run; the keys are
+harmless there.
 
 ### Step 0.6: Read the day's captured signal
 
@@ -1137,7 +1190,7 @@ Dimensions to check (choose the most non-obvious):
 
 ### Step 3.5: Reconcile habits to log.md
 
-**Run this step after the draft is confirmed in Step 4 (not before).** The user may edit habit checkboxes during the review, so reconciliation must use the final state.
+**Run this step in pass 1, after re-reading the note** (Step 0.5 point 6), so it uses the builder's final habit marks.
 
 Append today's results to `30-habits/log.md` in the format:
 
@@ -1165,11 +1218,12 @@ Status thresholds: 0–0.5 → OK. 1.0 → one miss recorded, streak still alive
 
 When a habit is at risk, name it explicitly: *"Workout is at risk — one full day clears it."* When a habit just reset, acknowledge it without judgment: *"Walking streak reset; tomorrow restarts the count."*
 
-### Step 4: Present draft to user
+### Step 4: No draft to approve
 
-Show the full daily note draft. Ask:
-- "Anything to add or correct?"
-- "Ready to write?"
+The builder's click or "done" is the go-ahead, so neither pass stops to show a
+draft (Step 0.55). Pass 1 writes and closes; pass 2 writes as it goes, and its
+closing message is where the builder sees what was written and answers anything
+that needs a yes. If they want a change, make it then.
 
 ### Step 4c. NSLS Knowledge Base harvest
 
@@ -1239,6 +1293,9 @@ The skill scans today's evidence against open ledger patterns and renders **at m
 
 Write to: `${OBSIDIAN_VAULT_PATH}/01-daily/YYYY-MM-DD.md`
 
+**Pass 1 writes its own sections and the status; 5a and every other section are
+pass 2's**, added later one section at a time (Step 0.55).
+
 > **Ensure `01-daily/` exists before writing** — the Light tier never scaffolds a
 > vault. The Write tool creates parent dirs automatically; if you write via
 > shell, create it platform-safely: `mkdir -p "$OBSIDIAN_VAULT_PATH/01-daily"` on
@@ -1281,7 +1338,7 @@ This matters because `scripts/hrv_band.py` builds the baseline band by reading `
 
 If Apple Health returned an error for the target date (no data synced yet), still ensure the frontmatter block exists, write the goal keys from whatever evidence exists (workouts, morning cue), and leave the numeric health keys you couldn't source as `null` rather than dropping the block.
 
-**Set `status: closed` in the note's YAML frontmatter** as part of this write — and make this the LAST thing that changes: write the full note content (including `## Closing Note`) in the same write or before it, because the status flip is what makes the builder's open browser tab re-render into the Results view, and the Closing Note must already be there when it does. Also set `close_step: seeding` (see Step 0.5) and REMOVE any `close_ready:` key in the same write (it was the I'm-done click signal; leaving it would make the next close's listener fire instantly). `status` (`planning | active | closed`) is the single signal the web companion reads to pick a mode — closing the day means `status: closed`, which renders the read-only Results view. If the note has no frontmatter yet (e.g. it was created before this contract, or never went through open-day), add a frontmatter block with `status: closed`; if it already has frontmatter, replace the `status:` value (don't duplicate the key). Never infer the closed state from section presence — write the status explicitly.
+**Set `status: closed` in the note's YAML frontmatter** as part of this write — and make this the LAST thing that changes: write pass 1's sections (including `## Closing Note`) in the same write or before it, because the status flip is what makes the builder's open browser tab re-render into the Results view, and the Closing Note must already be there when it does. Also set `close_step: seeding`, `coaching_step: queued` and `coaching_since` (see Step 0.55) and REMOVE any `close_ready:` key in the same write (it was the I'm-done click signal; leaving it would make the next close's listener fire instantly). `status` (`planning | active | closed`) is the single signal the web companion reads to pick a mode — closing the day means `status: closed`, which renders the read-only Results view. If the note has no frontmatter yet (e.g. it was created before this contract, or never went through open-day), add a frontmatter block with `status: closed`; if it already has frontmatter, replace the `status:` value (don't duplicate the key). Never infer the closed state from section presence — write the status explicitly.
 
 ### Step 6: Update project session logs
 
@@ -1515,10 +1572,6 @@ Check if tomorrow's note exists at `${OBSIDIAN_VAULT_PATH}/01-daily/YYYY-MM-DD+1
 ```markdown
 # YYYY-MM-DD+1 — [Day of Week]
 
-## Coaching
-<!-- from: last night's close -->
-- [Copy the forward-looking bullets of tonight's `## Coaching` (the focus for tomorrow, the role-coach cue, any coaching action): they show, collapsed, at the top of tomorrow's Plan your day and Command Center. Leave the section out if tonight wrote none.]
-
 ## Morning Check-in
 - Energy:
 
@@ -1560,17 +1613,30 @@ This seeds the next day with the AI-suggested priorities so the builder sees the
 
 If the file already exists (user or `/open-day` already created it), do NOT overwrite. Instead, check if it has the AI suggestion sections (`### AI Suggested: …`). If not, insert them as `###` subsections **inside** `## Morning Check-in` — specifically, between the `## Morning Check-in` heading and the `### My Top 3` heading (or at the end of the section if `### My Top 3` doesn't exist yet). The companion's parser only reads AI suggestions from within `## Morning Check-in`, so placing them anywhere else makes them invisible.
 
-Do the same for coaching: if the existing file has no `## Coaching` section, add the one from the template above, as its own `##` section before `## Morning Check-in`. If it already has one, leave it.
+Coaching isn't written here: pass 2 adds it when it's ready (Step 8b).
 
-**Then remove `close_step` from today's note** (the target date's): tomorrow is ready, and the closed page's "Open tomorrow" button comes back.
+**Then remove `close_step` from today's note** (the target date's): tomorrow is ready, and the closed page's "Open tomorrow" button comes back. That ends pass 1.
+
+### Step 8b: Tomorrow's coaching (pass 2, last)
+
+Copy the forward-looking bullets of tonight's `## Coaching` (the focus for
+tomorrow, the role-coach cue, any coaching action) into tomorrow's note, as a
+`<!-- from: last night's close -->` block at the top of its `## Coaching` (create
+the section, as its own `##` before `## Morning Check-in`, if it isn't there).
+They show, collapsed, at the top of tomorrow's Plan your day and Command Center.
+Replace an earlier `last night's close` block; keep any other labelled block
+(open-day's `this morning`, a sweep's). Re-read tomorrow's note right before the
+edit and change only that section, because open-day may be working on it. Skip
+this if tomorrow is already `status: closed`, or if tonight wrote no coaching.
+Then remove `coaching_step` and `coaching_since` from tonight's note.
 
 ### Step 9: Confirm
 
-Report: "Daily note written to `01-daily/YYYY-MM-DD.md`. Seeded tomorrow's note at `01-daily/YYYY-MM-DD+1.md`. Updated session logs for: [project list]. Asana: [N] completed, [N] updated, [N] created."
+At the end of pass 2 (pass 1 has already said, in one line, that the day is closed). Report: "Daily note written to `01-daily/YYYY-MM-DD.md`. Seeded tomorrow's note at `01-daily/YYYY-MM-DD+1.md`. Updated session logs for: [project list]. Asana: [N] completed, [N] updated, [N] created."
 
 ### Step 10: Offer to open tomorrow
 
-Right after the confirm, offer to roll straight into tomorrow's plan — everything is fresh in context (carry-overs, what got deleted, tomorrow's seeded AI suggestions), so opening now is cheaper and better-informed than a cold `/open-day` later:
+Right after pass 1, offer to roll straight into tomorrow's plan — everything is fresh in context (carry-overs, what got deleted, tomorrow's seeded AI suggestions), so opening now is cheaper and better-informed than a cold `/open-day` later:
 
 > Want to open tomorrow now? Say **`open day`** and I'll plan it while the carry-overs are fresh — or leave it and run `/open-day` in the morning.
 

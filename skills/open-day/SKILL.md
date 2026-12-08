@@ -1131,6 +1131,10 @@ work out, write `## Coaching` with just `<!-- coaching: writing -->` in this
 step, open the companion, then replace the marker with the bullets: the page
 fills the section in on its own while the builder plans. Never leave the
 writing marker behind.
+If last night's close is still writing its coaching (the closed day's note has a
+`coaching_step:` key), its `last night's close` block lands on its own: add only
+this morning's block, editing the section in place, and never write the writing
+marker.
 
 The daily note should include:
 

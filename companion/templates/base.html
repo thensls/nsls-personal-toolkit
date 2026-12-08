@@ -174,7 +174,11 @@
       });
       function refreshCoaching(path) {
         const slot = document.getElementById("coaching-slot");
-        if (!slot || !window.htmx || path !== "01-daily/" + slot.dataset.date + ".md") return;
+        // data-also: the closed day whose second pass is still writing this
+        // page's coaching (the builder opened the next day meanwhile).
+        const mine = slot && (path === "01-daily/" + slot.dataset.date + ".md" ||
+                              (slot.dataset.also && path === "01-daily/" + slot.dataset.also + ".md"));
+        if (!mine || !window.htmx) return;
         if (coachingBusy) { coachingAgain = true; return; }
         coachingBusy = true;
         const open = slot.querySelector("details[open]") ? "1" : "0";

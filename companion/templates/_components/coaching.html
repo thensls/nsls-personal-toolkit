@@ -2,13 +2,22 @@
    close-day). Collapsed while the builder works; open on the closed day.
    The slot is always present so the page can fill it in when Claude finishes
    writing (base.html refreshes it from /coaching on a change to the note),
-   even on screens that don't reload as a whole. #}
-<div id="coaching-slot" data-date="{{ today }}">
-{% if coaching.state != 'none' %}
+   even on screens that don't reload as a whole.
+   coaching_progress: close-day's second pass is still writing the coaching,
+   for this day or (from_date) for the day just closed. Its small bar sits in
+   the summary line, so it shows whether the section is open or closed, and
+   data-also makes a change to that day's note refresh this slot. #}
+{% set cp = coaching_progress %}
+<div id="coaching-slot" data-date="{{ today }}"{% if cp and cp.from_date %} data-also="{{ cp.from_date }}"{% endif %}>
+{% if coaching.state != 'none' or cp %}
 <details class="nsls-coaching" {% if coaching_open %}open{% endif %}>
   <summary>
     <span class="nsls-coaching-title">Coaching from Claude</span>
-    {% if coaching.state == 'writing' %}
+    {% if cp and not cp.stale %}
+    <span class="nsls-coaching-progress" role="status" aria-live="polite"><span class="nsls-coaching-bar" aria-hidden="true"><span style="width: {{ cp.pct }}%"></span></span><span class="nsls-coaching-note">{{ cp.label }}…</span></span>
+    {% elif cp %}
+    <span class="nsls-coaching-note">Didn't finish</span>
+    {% elif coaching.state == 'writing' %}
     <span class="nsls-coaching-note"><span class="nsls-spinner" aria-hidden="true"></span>Claude is writing…</span>
     {% elif coaching.label %}
     <span class="nsls-coaching-note">{{ coaching.label }}</span>
@@ -16,9 +25,14 @@
     <span class="nsls-coaching-toggle" aria-hidden="true"><span class="nsls-coaching-show">Show</span><span class="nsls-coaching-hide">Hide</span><span class="nsls-coaching-chev">▾</span></span>
   </summary>
   <div class="nsls-coaching-body">
-    {% if coaching.state == 'writing' %}
+    {% if cp and not cp.stale %}
+    <p class="nsls-subtle">{% if cp.from_date %}Last night's close is still working on this.{% else %}Still coming.{% endif %} Claude is checking your email, Slack, meetings and Claude chats for things you got done that weren't on your list, then writing your coaching. It appears here on its own; carry on meanwhile.</p>
+    {% elif cp %}
+    <p class="nsls-subtle">Your coaching didn't come through. Tell Claude “finish my coaching” to try again.</p>
+    {% elif coaching.state == 'writing' %}
     <p class="nsls-subtle">Claude is still writing your coaching. It appears here as soon as it's ready; carry on meanwhile.</p>
-    {% else %}
+    {% endif %}
+    {% if coaching.state != 'writing' %}
     {% for block in coaching.blocks %}
       {% if block.type == 'list' %}
       <ul>{% for item in block['items'] %}<li>{{ item }}</li>{% endfor %}</ul>
