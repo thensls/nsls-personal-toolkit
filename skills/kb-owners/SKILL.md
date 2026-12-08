@@ -22,7 +22,7 @@ git clone https://github.com/thensls/nsls-knowledge.git "$OBSIDIAN_VAULT_PATH/60
 git -C "$OBSIDIAN_VAULT_PATH/60-nsls-knowledge" config user.email <you>@nsls.org
 ```
 
-Prerequisites: your `@nsls.org` email is in `skills/harvest-meeting/kb_authors.txt` (this skill reads that same file — not a copy), and your GitHub account is a collaborator on `thensls/nsls-knowledge`. If the clone 404s, ping Marcus.
+Prerequisites: your `@nsls.org` email is in `skills/harvest-meeting/kb_authors.txt` (this skill reads that same file — not a copy), and your GitHub account is a collaborator on `thensls/nsls-knowledge`. If the clone 404s, ping Kevin.
 
 ## Modes
 
@@ -125,7 +125,7 @@ pathlib.Path('/tmp/kb-owners-ctx/gate.json').write_text(json.dumps({'is_slt': is
 **Heartbeat + gate:**
 
 - `slt_writer: True` → "Step 0: SLT writer ({matched_email} via {scope}) → proceeding against the company KB." Continue.
-- `slt_writer: False` and `looks_misconfigured: True` → heartbeat the same allowlist-gap note as harvest-meeting (checked scopes, detected `@nsls.org` emails, "ping Marcus to add you to `kb_authors.txt`"), then **stop — do not write**.
+- `slt_writer: False` and `looks_misconfigured: True` → heartbeat the same allowlist-gap note as harvest-meeting (checked scopes, detected `@nsls.org` emails, "ping Kevin to add you to `kb_authors.txt`"), then **stop — do not write**.
 - `slt_writer: False` and `looks_misconfigured: False` → "Step 0: not on the SLT allowlist — kb-owners only operates on the shared company KB, so there's nothing to do here. This is expected if you're not SLT." Stop cleanly, no error tone.
 
 ## Step 1: Load KB clone + catalog + people directory
@@ -370,7 +370,7 @@ print(f"Step 6: committed {head} — {len(edited)} node(s), pushed to origin/mai
 PYEOF
 ```
 
-Repeat Steps 3–6 for the next batch of ~10 until `candidates.json` is exhausted or Marcus stops the campaign.
+Repeat Steps 3–6 for the next batch of ~10 until `candidates.json` is exhausted or you stop the campaign.
 
 ---
 
