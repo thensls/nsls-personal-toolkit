@@ -36,7 +36,7 @@
     {% for block in coaching.blocks %}
       {% if block.type == 'list' %}
       <ul>{% for item in block['items'] %}<li>{{ item }}</li>{% endfor %}</ul>
-      {% elif block.text == block.text|upper and block.text|length < 80 %}
+      {% elif block.head %}
       <p class="nsls-coaching-kicker">{{ block.text }}</p>
       {% else %}
       <p>{{ block.text }}</p>

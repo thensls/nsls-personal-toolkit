@@ -106,3 +106,11 @@ def test_a_line_in_capitals_is_a_heading(setup):
     _write(vault, TODAY, "status: closed\n", body)
     html = _coaching(client, TODAY)
     assert '<p class="nsls-coaching-kicker">EXTRA STUFF YOU GOT DONE</p>' in html
+
+
+def test_a_short_capital_word_is_not_a_heading(setup):
+    client, vault = setup
+    body = "## Coaching\n<!-- from: tonight's close -->\nOK\n\n2026\n\n"
+    _write(vault, TODAY, "status: closed\n", body)
+    html = _coaching(client, TODAY)
+    assert "nsls-coaching-kicker" not in html and "<p>OK</p>" in html

@@ -45,7 +45,7 @@ def test_parse_coaching_states():
     assert c["blocks"] == [
         {"type": "list", "items": ["Protect the morning for the board update.",
                                    "You closed three days running: keep it going."]},
-        {"type": "p", "text": "One more thought as a paragraph."},
+        {"type": "p", "text": "One more thought as a paragraph.", "head": False},
     ]
 
 
