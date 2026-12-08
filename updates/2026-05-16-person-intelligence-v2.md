@@ -23,7 +23,7 @@ For each **direct report**, the synthesizer now produces:
 - `## How I Work with [Name]` — your own working-style disclosure, personalized for this report. Optionally shareable. Modeled on Lara Hogan's "How to Work with Me" pattern.
 
 For your **own manager**:
-- `## My Stance: [emotions]` — name 2-4 emotions that capture the relationship. Reference example: the "Respect, Protect, Resent" pattern.
+- `## My Stance: [emotions]` — name 2-4 emotions that capture the relationship.
 - `## How I Can Work More Effectively with [Name]` — your own coaching of yourself in this relationship. The managing-up surface.
 
 **Peers** keep a lighter `## Working Pattern` section — no coaching arrows.

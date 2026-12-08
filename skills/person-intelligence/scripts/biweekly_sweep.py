@@ -200,7 +200,7 @@ def build_manifest(vault_path, cache_dir):
     # tracked-relationship status — so the archive has to actually remove someone or it
     # is decoration. list_relationships.main() applies this; this inline path did not,
     # which is how the 2026-09-13 sweep swept 30 people against a roster of 28 and told
-    # Kevin to open first assessments on a departed employee and an out-of-scope
+    # the user to open first assessments on a departed employee and an out-of-scope
     # contractor. Every append path below must consult it.
     untracked = list_relationships.build_untracked_set(vault_path)
     untracked_excluded = []

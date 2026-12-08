@@ -5,7 +5,7 @@ in sync with the builder toolkit's org-chart.json.
 Reads `org-chart.json`. For each employee, finds the matching `30-people/*.md`
 file in the Obsidian vault. Updates only an allowlist of frontmatter fields.
 **Never touches the body** of any file, and never touches frontmatter fields
-outside the allowlist (so Marcus's curated tags, health scores, role descriptions,
+outside the allowlist (so your curated tags, health scores, role descriptions,
 and human-authored sections all stay put).
 
 Usage:
