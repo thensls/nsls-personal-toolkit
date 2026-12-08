@@ -20,7 +20,7 @@ Usage:
 
 Output:
     {
-      "operating_user": {"name": "Marcus Vance", "email": "...", ...},
+      "operating_user": {"name": "Your Name", "email": "...", ...},
       "relationships": [
         {
           "name": "Adam Ferris",
