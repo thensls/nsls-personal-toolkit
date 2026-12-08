@@ -438,14 +438,15 @@ Any changes? ("all good" to carry forward, or name who shifted)
 
 6. **Growth Reflection** (after relationship review):
 
-After the relationship scores, prompt with 5 growth questions from Jack's framework:
+After the relationship scores, prompt with a few growth questions. If the builder keeps their own
+coaching notes or follows a coach's framework, use those questions; otherwise use these:
 
 ```
 🌱 Growth Check — March 22, 2026
 
 1. Operating system — Did I zoom out this period, or was I in the wash?
 2. Hard conversations — Did I have one? Did I avoid one?
-3. Hero moments — Did I catch myself doing someone else's job?
+3. Delegation — Did I catch myself doing someone else's job?
 4. Presence — How present was I? In meetings, at home?
 5. Body — Exercise, sleep, energy?
 ```
@@ -453,8 +454,8 @@ After the relationship scores, prompt with 5 growth questions from Jack's framew
 Journal the reflection. Write it to `$OBSIDIAN_VAULT_PATH/20-projects/leadership-growth/leadership-growth.md`
 under a new `### YYYY-MM-DD` entry in a `## Growth Journal` section.
 
-Also check the most recent Jack Donnelly session summary for any open commitments
-and surface them: "Jack's last session (date): you committed to X. How did that go?"
+If the builder keeps notes from coaching sessions, check the most recent one for open commitments
+and surface them: "Your last coaching session (date): you committed to X. How did that go?"
 
 ### Journal Entry Format
 
@@ -528,12 +529,12 @@ After scoring and coaching goal review, check each person's `## Personal` sectio
 - **Stale (60+ days since `Last updated`)**: "[Name]'s personal section was last updated [date]. Anything new?"
 - **Fresh and populated**: Skip — no prompt needed.
 
-Marcus types what he knows. "Skip" moves on. Never pressure.
+The builder types what they know. "Skip" moves on. Never pressure.
 
 ### Privacy rules
 
-- Only include facts explicitly stated in transcripts or provided by Marcus — never inferences
-- Sensitive facts (health issues, family conflict, financial) get flagged for Marcus's approval before writing
+- Only include facts explicitly stated in transcripts or provided by the builder — never inferences
+- Sensitive facts (health issues, family conflict, financial) get flagged for the builder's approval before writing
 - The personal section is private intelligence — never shared with the person profiled
 
 ## Coaching Goals
@@ -551,7 +552,7 @@ status: active | created: YYYY-MM-DD | dimension: [health dimension]
 **Why**: [1-2 sentences — what the data shows and why this matters]
 
 **Actions**:
-- [ ] [Concrete, observable action Marcus can take]
+- [ ] [Concrete, observable action you can take]
 - [ ] [Another action]
 - [ ] [Another action]
 
@@ -567,16 +568,18 @@ status: completed | created: YYYY-MM-DD | completed: YYYY-MM-DD | dimension: [di
 ### Goal generation rules
 
 - Max 2 active goals per person (one professional, one personal/relational)
-- Goals are about what **Marcus** does differently — not what the other person should do
+- Goals are about what **the builder** does differently — not what the other person should do
 - Each goal ties to a specific health dimension (lowest-scoring gets priority)
 - Actions must be concrete and observable — things you'd notice in a meeting or Slack message
-- Goals are **proposed by AI, approved by Marcus**. Never auto-written to the profile.
+- Goals are **proposed by AI, approved by the builder**. Never auto-written to the profile.
 
 ### Goal generation pipeline
 
 **Inputs:**
 1. The person's profile — patterns, evolution arc, working style, what they care about
-2. Marcus's patterns — from Jack's coaching framework (`20-projects/leadership-growth/`), coaching patterns memory ("IC work is my unregulated excitement," hero tendencies)
+2. The builder's own patterns — from their own coaching notes, if they keep any (for example a growth
+   journal in `20-projects/leadership-growth/`, or patterns they have asked Claude to remember). If they
+   have none, skip this input.
 3. Health scores — which dimensions are lowest?
 4. Recent Fathom transcripts — what's actually happening in meetings?
 
@@ -586,7 +589,7 @@ status: completed | created: YYYY-MM-DD | completed: YYYY-MM-DD | dimension: [di
   2. Appends evidence lines if found
   3. Proposes goal updates if evidence suggests progress or the goal needs evolving
   4. Proposes new goals if a dimension dropped or a new pattern emerged
-- Marcus approves, edits, or rejects each proposal before anything is written
+- The builder approves, edits, or rejects each proposal before anything is written
 
 **Presentation format:**
 
@@ -598,7 +601,7 @@ status: completed | created: YYYY-MM-DD | completed: YYYY-MM-DD | dimension: [di
 
   Warren — No active goal. Propose: "Build shared decision framework"
     targeting alignment (🟢 3). Based on pattern: Warren routes ideas
-    through Marcus that should go directly to SLT members.
+    through you that should go directly to SLT members.
 
   Accept all / Edit / Skip?
 ```
