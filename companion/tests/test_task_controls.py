@@ -344,6 +344,7 @@ def test_close_ready_sets_flag_not_status(client_with_today):
     the close pass's to set after synthesis."""
     client, vault = client_with_today
     from companion.parsers import parse_frontmatter
+    resp = client.post("/listener-heartbeat")  # a Claude chat is listening
     resp = client.post("/close-ready")
     assert resp.status_code == 200
     fm = parse_frontmatter(_note(vault))
@@ -395,9 +396,10 @@ def test_close_ready_without_timestamp_is_stale(client_with_today):
 
 
 def test_close_ready_fresh_click_still_spins(client_with_today):
-    """A just-happened click is optimistic: show the spinner (a listener may be
+    """A just-happened click is optimistic: show the spinner (a listener is
     live) — but with a self-heal timer so it can't spin past the window."""
     client, _ = client_with_today
+    client.post("/listener-heartbeat")  # a Claude chat is listening
     client.post("/close-ready")
     html = client.get("/?closing=1").get_data(as_text=True)
     assert "Claude is closing your day" in html
@@ -447,6 +449,7 @@ def test_active_day_banner_offers_close_button(client_with_today):
     assert "Ready to wrap up?" in html
     assert "/close-ready" in html and "I'm done — close my day" in html
     assert "close day" not in html  # no type-this-in-the-terminal copy
+    client.post("/listener-heartbeat")  # a Claude chat is listening
     client.post("/close-ready")
     html = client.get("/").get_data(as_text=True)
     assert "Claude is closing your day" in html and "nsls-spinner" in html

@@ -1351,6 +1351,10 @@ def _build_day_context(app, daily_md: str, top_3: list, bonus: list, today: str)
     # close_ready is only the click, so it takes a Claude listener actually
     # attached for "writing" to be true; otherwise nothing is coming.
     listener_live = app.config.get("LISTENER_LIVE", lambda: False)()
+    # The centered closing card promises a close is running, so it needs proof:
+    # a live wait-done listener, or close-day itself having set close_step.
+    close_running = bool(close_ready and not close_ready_stale
+                         and (listener_live or fm.get("close_step")))
     coaching = parse_coaching(sections.get("Coaching"))
     if coaching["state"] == "none" and close_ready and not close_ready_stale and listener_live:
         coaching = {"state": "writing", "label": "", "blocks": []}
@@ -1374,6 +1378,7 @@ def _build_day_context(app, daily_md: str, top_3: list, bonus: list, today: str)
         # the centered progress card; "seeding" also holds "Open tomorrow"
         # until tomorrow's suggestions are written.
         "close_step": fm.get("close_step", ""),
+        "close_running": close_running,
         # close_ready alone means "builder clicked done" — NOT "a close is
         # running". When stale, the banner drops the spinner for a calm nudge.
         "close_ready_stale": close_ready_stale,
