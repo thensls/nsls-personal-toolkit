@@ -196,7 +196,7 @@ target date, the vault path (`$OBSIDIAN_VAULT_PATH`, which is the test vault in 
 mode) and this instruction: *"Read <this skill's own file, e.g. `~/.claude/local-plugins/nsls-personal-toolkit/skills/close-day/SKILL.md`>
 and do pass 2 for <date>, as Step 0.55 describes: the rest of Step 1, Steps 2, 3,
 4c, 4d, 5a, 6 and 7, Brain Dump routing and Step 8b. Do the reading and the
-writing. Don't ask the builder anything. End with a list of what needs their yes
+writing, including Step 1j (things they did that weren't on their list). Don't ask the builder anything. End with a list of what needs their yes
 (Asana creates or completions, Brain Dump routing, harvest items), each with the
 exact change, and a count of the extra things you found."* No background agents
 on this surface: run pass 2 here, right after pass 1. The companion still works
@@ -948,6 +948,21 @@ I'll show you the exact changes before writing anything.
 
 **Pass-through to Step 7:** The confirmed list feeds Step 7a (mark complete) and 7d (SLT sync). Step 7 still presents the full plan to the builder before any writes.
 
+**1j. Extra stuff you got done: things that were never on the list (pass 2)**
+
+People do more than they write down. Find it and give them the credit (Lauren
+Prentis's idea). Using what Step 1 already collected (meetings 1c, sent email
+1d, Slack 1e, Claude sessions 1f, the calendar 1a) plus the builder's pull
+requests merged or opened that day when GitHub is available, list the meaningful
+things they **did** that appear nowhere on the day's sheet: not in My Top 3,
+Bonus, Unplanned, Done or Carrying Over, and not an AI suggestion.
+
+- **Counts:** a decision made, a deliverable sent, a problem fixed, someone's question answered, a meeting led or prepared, a review given, something shipped or merged, a hard conversation had.
+- **Doesn't count:** scheduling, thanks, quick acknowledgements, reading, or anything already on the sheet in other words. In doubt, it's on the sheet: leave it out.
+- **Each line:** what they did, in plain past-tense words, then where it shows, e.g. "Answered Brandon on which account holds the logging bucket (Slack, 2:05 PM)". At most eight, most valuable first. Nothing private about another person, no member details.
+- **Where it goes:** the top of the day's `## Coaching`, under the line `EXTRA STUFF YOU GOT DONE` (capitals, on its own line: the companion shows it as a heading), with the coaching bullets after a `COACHING` line (Step 3's template). Fold the same items into the Work Log. None found: leave the block out, never "nothing extra".
+- **Already on tomorrow's list?** If an item is the same thing as one of tomorrow's seeded AI suggestions, and tomorrow's note is still `status: planning` with that suggestion line exactly as pass 1 wrote it, re-read tomorrow's note, delete that one line, and add "(taken off tomorrow's list)" to the item. Change nothing else in tomorrow's note.
+
 ### Step 2: Identify projects touched
 
 Match activity to projects using these signals (in priority order):
@@ -997,6 +1012,12 @@ goal_<slug>_moved: [true | false]   # one line per active personal goal — see 
 
 ## Coaching
 <!-- from: tonight's close -->
+EXTRA STUFF YOU GOT DONE
+
+- [Step 1j's list, one line each: what they did, then where it shows. Leave this block and the COACHING line out when 1j found nothing.]
+
+COACHING
+
 - [2-4 short bullets of coaching FOR the builder, shown in the companion's "Coaching from Claude" section — open on the closed day, collapsed tomorrow morning. Plain words, one idea per bullet, no headers or jargon. Draw on what you already have: one thing that went well and why it matters; one pattern worth noticing (energy, carry-overs, where the time went); the one focus for tomorrow; the role-coach cue from Step 4d if it ran; a coaching action for someone they'll see tomorrow (person-intelligence), if any. Never anything private about another person.]
 
 ## Insight Reflection
@@ -1619,8 +1640,9 @@ Coaching isn't written here: pass 2 adds it when it's ready (Step 8b).
 
 ### Step 8b: Tomorrow's coaching (pass 2, last)
 
-Copy the forward-looking bullets of tonight's `## Coaching` (the focus for
-tomorrow, the role-coach cue, any coaching action) into tomorrow's note, as a
+Copy the EXTRA STUFF YOU GOT DONE block (headed `EXTRA STUFF YOU GOT DONE
+YESTERDAY`) and the forward-looking bullets of tonight's `## Coaching` (the focus
+for tomorrow, the role-coach cue, any coaching action) into tomorrow's note, as a
 `<!-- from: last night's close -->` block at the top of its `## Coaching` (create
 the section, as its own `##` before `## Morning Check-in`, if it isn't there).
 They show, collapsed, at the top of tomorrow's Plan your day and Command Center.

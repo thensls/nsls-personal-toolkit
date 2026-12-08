@@ -8,6 +8,7 @@ Each release has a per-file detail page describing the change, its cost to adopt
 
 ---
 
+- **2026-12-09** — [Close-day finds what you did that was never on your list](2026-12-09-close-extra-stuff.md) — 0 min. When you close the day, Claude lists the real work you did that wasn't on your sheet, under EXTRA STUFF YOU GOT DONE at the top of your coaching.
 - **2026-12-09** — [Close your day in a minute, and open tomorrow while the coaching finishes](2026-12-09-close-in-two-passes.md) — 0 min. Close-day closes the day and sets up tomorrow first; your coaching keeps coming in the background with a small progress bar, so you can open tomorrow straight away.
 - **2026-11-14** — [Claude's coaching shows up in your Command Center](2026-11-14-coaching-in-the-command-center.md) — 0 min. Close-day writes a few lines of coaching that open on the closed-day screen with an Open tomorrow button; tomorrow they wait, collapsed, at the top of Plan your day and the Command Center.
 - **2026-11-13** — [Open-day checks its suggestions before it shows them](2026-11-13-open-day-rechecks-suggestions.md) — 0 min. Each morning it re-checks every suggestion against your Slack, meetings, email, calendar and Claude sessions, marks what's done or moot with the evidence, adds new asks, and tops up a short list from your task board.

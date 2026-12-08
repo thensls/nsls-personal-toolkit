@@ -756,6 +756,8 @@ body {
 .nsls-coaching-progress { display: inline-flex; align-items: center; gap: 0.5rem; }
 .nsls-coaching-bar { width: 5.5rem; height: 6px; border-radius: 999px; background: var(--nsls-disc-empty); overflow: hidden; }
 .nsls-coaching-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--nsls-teal); transition: width .6s ease; }
+/* A heading line in capitals: EXTRA STUFF YOU GOT DONE, COACHING. */
+.nsls-coaching-body .nsls-coaching-kicker { margin: 0.35rem 0 0.3rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; color: var(--nsls-teal); }
 .nsls-coaching > summary:focus-visible { outline: 2px solid var(--nsls-teal); outline-offset: 2px; border-radius: 10px; }
 
 /* Closed day: the date on the left, Open tomorrow on the right. */

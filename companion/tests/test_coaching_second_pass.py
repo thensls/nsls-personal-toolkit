@@ -97,3 +97,12 @@ def test_coaching_already_there_stays_visible_under_the_bar(setup):
     _write(vault, TODAY, f'status: closed\ncoaching_step: writing\ncoaching_since: "{_since()}"\n', body)
     html = _coaching(client, TODAY)
     assert "nsls-coaching-bar" in html and "Plan the HubSpot block first." in html
+
+
+def test_a_line_in_capitals_is_a_heading(setup):
+    client, vault = setup
+    body = ("## Coaching\n<!-- from: tonight's close -->\nEXTRA STUFF YOU GOT DONE\n\n"
+            "- Answered Brandon on the logging bucket (Slack, 2:05 PM)\n\n")
+    _write(vault, TODAY, "status: closed\n", body)
+    html = _coaching(client, TODAY)
+    assert '<p class="nsls-coaching-kicker">EXTRA STUFF YOU GOT DONE</p>' in html
