@@ -11,6 +11,12 @@
   Tell Claude <code>close day</code> in chat to generate your summary.
   <span class="nsls-subtle">(Nothing's running right now — the click was recorded, but no close is in progress.)</span>
 </div>
+{% elif close_running is defined and not close_running %}
+<div class="nsls-banner">
+  <span class="font-medium">Claude isn't listening.</span>
+  Say <code>done</code> in the Claude chat to close your day.
+  <span class="nsls-subtle">(Your click was saved, but nothing's attached to pick it up right now.)</span>
+</div>
 {% else %}
 <div class="nsls-banner">
   <span class="nsls-spinner" aria-hidden="true"></span><span class="font-medium">Claude is closing your day…</span>
