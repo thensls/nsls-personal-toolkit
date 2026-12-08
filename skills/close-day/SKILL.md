@@ -198,7 +198,8 @@ and do pass 2 for <date>, as Step 0.55 describes: the rest of Step 1, Steps 2, 3
 4c, 4d, 5a, 6 and 7, Brain Dump routing and Step 8b. Do the reading and the
 writing, including Step 1j (things they did that weren't on their list). Don't ask the builder anything. End with a list of what needs their yes
 (Asana creates or completions, Brain Dump routing, harvest items), each with the
-exact change, and a count of the extra things you found."* **Fallback, only where the Agent tool can't run in the background:** run pass 2
+exact change, anything already in today's plan that looks done, and a count of the
+extra things you found."* **Fallback, only where the Agent tool can't run in the background:** run pass 2
 here, right after pass 1, instead. The companion still works
 meanwhile; only this chat is busy.
 
@@ -962,6 +963,7 @@ Bonus, Unplanned, Done or Carrying Over, and not an AI suggestion.
 - **Each line:** what they did, in plain past-tense words, then where it shows, e.g. "Answered Brandon on which account holds the logging bucket (Slack, 2:05 PM)". At most eight, most valuable first. Nothing private about another person, no member details.
 - **Where it goes:** the top of the day's `## Coaching`, under the line `EXTRA STUFF YOU GOT DONE` (capitals, on its own line: the companion shows it as a heading), with the coaching bullets after a `COACHING` line (Step 3's template). Fold the same items into the Work Log. None found: leave the block out, never "nothing extra".
 - **Already on tomorrow's list?** If an item is the same thing as one of tomorrow's seeded AI suggestions, and tomorrow's note is still `status: planning` with that suggestion line exactly as pass 1 wrote it, re-read tomorrow's note, delete that one line, and add "(taken off tomorrow's list)" to the item. Change nothing else in tomorrow's note.
+- **Already in today's plan?** If open-day has already run (tomorrow's note is past `status: planning`, or the item sits in its Top 3 or Bonus), change nothing in tomorrow's note. Put the item in the end-of-pass list as "On today's plan but looks done: <item> (<where seen>)" so the builder can tick it off.
 
 ### Step 2: Identify projects touched
 

@@ -738,6 +738,8 @@ Rules:
 
 An item listed under `EXTRA STUFF YOU GOT DONE` in the previous day's `## Coaching` (close-day found it done in the day's email, Slack, meetings or Claude chats) is done: never suggest it.
 
+Yesterday's coaching may still be coming (the closed day still has `coaching_step` set). Don't wait for it: the re-check above reads yesterday's email, Slack, meetings and Claude chats for itself, so what it shows as done is already caught. Anything it misses, close-day lists at the end as "on today's plan but looks done".
+
 The board is `task_board:` in the builder profile: `asana` (the default, from Step 2b's tasks), `jira` (read in Step 2b; an issue is done when its status category is Done. A merged PR counts only when it says it closes the issue, such as "Fixes BI-964" or the key in its title; a mere mention of the key makes it in progress, never done) or `github`, with `task_board_github: <owner>/<project-number>` (e.g. `thensls/37`). For GitHub, read the project's items assigned to the builder that aren't in a Done column (`gh project item-list <number> --owner <owner> --format json`), plus open issues assigned to them in that owner (`gh search issues --assignee @me --state open --owner <owner>`). Cite each as `(board: <repo>#<number>)` or `(board: <project> draft)`. Skip quietly if the profile names no board and Asana isn't connected; otherwise say in one line why the board couldn't be read.
 
 ### Step 3: Draft Morning Check-in
