@@ -17,8 +17,8 @@ Usage:
 Output (success):
     {
       "found": true,
-      "name": "Marcus Vance",
-      "email": "mvance@nsls.org",
+      "name": "Your Name",
+      "email": "you@nsls.org",
       "slack": "U0EXAMPLE01",
       "title": "Ignite",
       "department": "Engineering",
