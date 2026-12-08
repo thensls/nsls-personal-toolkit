@@ -198,8 +198,8 @@ and do pass 2 for <date>, as Step 0.55 describes: the rest of Step 1, Steps 2, 3
 4c, 4d, 5a, 6 and 7, Brain Dump routing and Step 8b. Do the reading and the
 writing. Don't ask the builder anything. End with a list of what needs their yes
 (Asana creates or completions, Brain Dump routing, harvest items), each with the
-exact change, and a count of the extra things you found."* No background agents
-on this surface: run pass 2 here, right after pass 1. The companion still works
+exact change, and a count of the extra things you found."* **Fallback, only where the Agent tool can't run in the background:** run pass 2
+here, right after pass 1, instead. The companion still works
 meanwhile; only this chat is busy.
 
 Pass 2 moves the small bar in the coaching section with `coaching_step` in the
