@@ -38,7 +38,7 @@ python3.12 ~/.claude/local-plugins/nsls-personal-toolkit/skills/person-intellige
   --email {email} --list
 ```
 
-**Airtable SLT** (if SLT member -- Warren, Adam, Priya, Elias, Devan, Marcus):
+**Airtable SLT** (if the person is on NSLS's senior leadership team):
 ```bash
 python3.12 ~/.claude/local-plugins/nsls-personal-toolkit/skills/person-intelligence/scripts/fetch_airtable_slt.py "{name}" > /tmp/person-intel-slt.json
 ```

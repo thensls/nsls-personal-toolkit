@@ -23,7 +23,7 @@ else means on. Invoking `/harvest-meeting` directly always works.
 > The `60-` prefix is only the *local Obsidian vault folder name* this skill clones into.
 > Cloning `60-nsls-knowledge` fails with "Repository not found" — and on a private repo,
 > "not found" also means *you don't have access yet*. If the clone command below 404s,
-> ping Marcus to be added as a collaborator on `thensls/nsls-knowledge`.
+> ping Kevin to be added as a collaborator on `thensls/nsls-knowledge`.
 
 > **This setup applies only to SLT members writing to the company KB.** Non-SLT users need
 > no setup — the local KB is scaffolded automatically on first run.
@@ -48,8 +48,8 @@ git -C "$OBSIDIAN_VAULT_PATH/60-nsls-knowledge" config user.email <you>@nsls.org
 ```
 </details>
 
-Prerequisites (both are quick adds — ask Marcus):
-- Your `@nsls.org` email is in `_data/kb_authors.txt` **in the KB repo** (`thensls/nsls-knowledge`). Marcus adds it with one commit there; you pick it up automatically on your next harvest — no toolkit update needed.
+Prerequisites (both are quick adds — ask Kevin):
+- Your `@nsls.org` email is in `_data/kb_authors.txt` **in the KB repo** (`thensls/nsls-knowledge`). Kevin adds it with one commit there; you pick it up automatically on your next harvest — no toolkit update needed.
 - Your GitHub account is a collaborator on `thensls/nsls-knowledge`.
 
 ## Verify your setup (no harvest)
@@ -380,7 +380,8 @@ the resolved target so a future silent misroute is debuggable):
     NSLS emails detected: <nsls_emails_detected>
     local KB: <kb_dir>
 
-    If you ARE on SLT and should be writing to the company KB, ping Marcus to add you to
+    Not on SLT? Nothing to do: this is normal, and your notes stay in your own private KB.
+    If you ARE on SLT and should be writing to the company KB, ping Kevin to add you to
     _data/kb_authors.txt in the KB repo (thensls/nsls-knowledge) — one commit, no re-install;
     just re-run your next harvest.
     If you have an @nsls.org typo, fix it in the appropriate git scope or your toolkit .env.
@@ -492,7 +493,7 @@ nobody has told the builder where their notes will live. Say it in one plain sen
     [ -f "$s" ] && { bash "$s"; break; }
   done
   ```
-  If setup reports they lack access, say so and suggest asking Marcus. Never show them a clone
+  If setup reports they lack access, say so and suggest asking Kevin. Never show them a clone
   command or any other git command.
 
 ### 1b. Load topic index and rubric
