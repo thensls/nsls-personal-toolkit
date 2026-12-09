@@ -212,9 +212,11 @@ and do pass 2 for <date>, as Step 0.55 describes: the rest of Step 1, Steps 2, 3
 writing, including Step 1j (things they did that weren't on their list). Don't ask the builder anything. End with a list of what needs their yes
 (Asana creates or completions, Brain Dump routing, harvest items), each with the
 exact change, anything already in today's plan that looks done, and a count of the
-extra things you found."* **Fallback, only where the Agent tool can't run in the background:** run pass 2
-here, right after pass 1, instead. The companion still works
-meanwhile; only this chat is busy.
+extra things you found."* **Fallback: if the background agent can't run, is refused (for example by a
+hook) or fails to start, for any reason,** run pass 2 here, in the foreground,
+right after pass 1. Never leave `coaching_step: queued` with nothing working on
+it: the page turns that into "Didn't finish" after 30 minutes. The companion
+still works meanwhile; only this chat is busy.
 
 Pass 2 moves the small bar in the coaching section with `coaching_step` in the
 closed day's frontmatter (one-line edits):
