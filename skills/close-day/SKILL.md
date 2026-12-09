@@ -211,8 +211,16 @@ closed day's frontmatter (one-line edits):
 
 Pass 2 writes **one section at a time**: re-read the note right before each edit
 and change only that section, never the whole file. Pass 1's sections are
-finished, so pass 2 doesn't change the Closing Note, Carrying Over or tomorrow's
-suggestions.
+finished, so pass 2 doesn't change the Closing Note or tomorrow's suggestions.
+It may **add** to Carrying Over (Step 1e-pre's Slack follow-ups run in pass 2),
+below pass 1's lines and never replacing them. If tomorrow's note is still
+`status: planning`, add each open follow-up to tomorrow's AI suggestions too;
+otherwise list it at the end as a new follow-up for today.
+
+**With an afternoon sweep** (Step 0.7), the builder sees the list of extra
+things they did and a first coaching the moment the day closes: the sweep put
+them in the note at 4 PM. Pass 2 then only reads what came after the sweep, so
+it's short.
 
 **When pass 2 finishes,** tell the builder in a line or two that the coaching is
 in (and how many extra things it found), then show anything that needs their yes
@@ -248,9 +256,9 @@ Use all of the above to:
 
 `<!--p:NN-->` markers and the `### Unplanned` / `### Done` / `### Deleted` / `### Deferred` / `## Daily Insight` sections are companion-written — read them, never author them from the skill. In CLI-only mode they simply won't be present. **Never create a `### Unplanned` (or `### Done`/`### Deleted`/`### Deferred`) heading anywhere else in the note — especially not under `## End of Day`.** The companion reads these only from inside `## Morning Check-in`; a same-named heading elsewhere makes builder input invisible (this happened: an End-of-Day `### Unplanned` swallowed unplanned wins silently).
 
-### Step 0.7: Start from the midnight sweep, if it already covered this day
+### Step 0.7: Start from the sweep, if one already covered this day
 
-When a day is closed late (the next morning, say), the midnight sweep has
+The afternoon sweep (4 PM on the day) or the midnight sweep (after it) has
 usually already done the heavy reading. Look for
 `$OBSIDIAN_VAULT_PATH/50-reference/sweeps/<target-date>.md` with
 `status: complete`. If it's there:
@@ -266,10 +274,18 @@ usually already done the heavy reading. Look for
   changes the picture (a late reply, a merge first thing this morning). **No
   `## The day` section: read the full day's sources as usual**; the rest of the
   sweep still helps. The day's calendar is cheap; read it whole.
+- **The window ends with the day.** Closing a day after it ended (the next
+  morning, after only an afternoon sweep): read from `swept_through` minus 15
+  minutes to the end of the target day, not to now. What came later belongs to
+  the next day.
 - **Start the coaching from the sweep's.** The note's `## Coaching` has the
-  sweep's bullets under `<!-- from: last night's sweep -->`. Check only what
-  changed since `swept_through`, then write tonight's coaching in their place
-  (label `<!-- from: tonight's close -->`), keeping what still holds.
+  sweep's bullets under `<!-- from: this afternoon's sweep -->` or
+  `<!-- from: last night's sweep -->`. Check only what changed since
+  `swept_through`, then write tonight's coaching in their place (label
+  `<!-- from: tonight's close -->`), keeping what still holds.
+- **Start Lauren's list from the sweep's.** Its `## Extra stuff you got done`
+  is already in the note; Step 1j adds only what happened after `swept_through`
+  (see there).
 
 No sweep file: Step 1 runs in full, as below.
 
@@ -963,6 +979,7 @@ Bonus, Unplanned, Done or Carrying Over, and not an AI suggestion.
 - **Each line:** what they did, in plain past-tense words, then where it shows, e.g. "Answered Brandon on which account holds the logging bucket (Slack, 2:05 PM)". At most eight, most valuable first. Nothing private about another person, no member details.
 - **Where it goes:** the top of the day's `## Coaching`, under the line `EXTRA STUFF YOU GOT DONE` (capitals, on its own line: the companion shows it as a heading), with the coaching bullets after a `COACHING` line (Step 3's template). Fold the same items into the Work Log. None found: leave the block out, never "nothing extra".
 - **Already on tomorrow's list?** If an item is the same thing as one of tomorrow's seeded AI suggestions, and tomorrow's note is still `status: planning` with that suggestion line exactly as pass 1 wrote it, re-read tomorrow's note, delete that one line, and add "(taken off tomorrow's list)" to the item. Change nothing else in tomorrow's note.
+- **A sweep already listed some** (Step 0.7): keep its items, add only new ones from after `swept_through`, at most eight in all, and never list one twice. Drop an item the builder has since put on the sheet. The finished list goes in tonight's block, replacing the sweep's.
 - **Already in today's plan?** If open-day has already run (tomorrow's note is past `status: planning`, or the item sits in its Top 3 or Bonus), change nothing in tomorrow's note. Put the item in the end-of-pass list as "On today's plan but looks done: <item> (<where seen>)" so the builder can tick it off.
 
 ### Step 2: Identify projects touched
@@ -1665,6 +1682,21 @@ Right after pass 1, offer to roll straight into tomorrow's plan — everything i
 > Want to open tomorrow now? Say **`open day`** and I'll plan it while the carry-overs are fresh — or leave it and run `/open-day` in the morning.
 
 If the builder says `open day` (or "yes"/"open it"), run the **`/open-day`** skill for tomorrow. Preserve the current mode: if this was a test-mode close (`-t`), open tomorrow with `-t` too (same test vault); otherwise open the real day. Don't auto-run it — wait for their go.
+
+### Step 11: Offer the afternoon sweep (once)
+
+At the end of pass 2, check the builder profile for an `afternoon_sweep:` line.
+**If there is one, skip this for good.** If there isn't, and this session has
+the Claude desktop app's scheduled-tasks tools, ask once:
+
+> Would you like me to run a sweep at 4:00 so close-day runs faster? Each
+> workday at 4 PM I'd read your day, so when you close, the things you did that
+> weren't on your list are already there. (yes / no)
+
+- **Yes:** follow the midnight-sweep skill's **The afternoon sweep**, turning it on.
+- **No:** add `afternoon_sweep: off` to the profile. They can say "turn on the
+  afternoon sweep" any time.
+- **No scheduled-tasks tools here:** don't ask and record nothing.
 
 ## Performance Notes
 
