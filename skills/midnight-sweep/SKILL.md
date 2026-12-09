@@ -8,10 +8,15 @@ description: >-
   the day wasn't closed, estimates progress on its tasks (shown light blue). The
   morning's open-day then starts from this file and only checks what happened
   since, so it is faster and its suggestions are current. Runs as a scheduled
-  task in the Claude desktop app. Use when the scheduled run fires, or when the
-  builder says "midnight sweep", "run the sweep", "sweep now", "turn on the
-  midnight sweep", "turn off the midnight sweep", "test the midnight sweep",
-  "turn off Claude's estimates" or "turn Claude's estimates back on".
+  task in the Claude desktop app. It can also run at 4 PM on workdays (the
+  afternoon sweep), so close-day starts with the day already read and the
+  list of things the builder did that weren't on their list already showing.
+  Use when either scheduled run fires, or when the builder says "midnight
+  sweep", "run the sweep", "sweep now", "turn on the midnight sweep", "turn off
+  the midnight sweep", "test the midnight sweep", "afternoon sweep", "4 pm
+  sweep", "turn on the afternoon sweep", "turn off the afternoon sweep", "run
+  the afternoon sweep now", "turn off Claude's estimates" or "turn Claude's
+  estimates back on".
 ---
 
 # Midnight Sweep
@@ -31,6 +36,8 @@ changed after the sweep.
 | The scheduled run, "run the sweep", "sweep now" | **The run** below |
 | "turn on the midnight sweep" (also open-day's one-time question) | **Turning it on** |
 | "turn off the midnight sweep" | **Turning it off** |
+| The scheduled afternoon run, "run the afternoon sweep (now)" | **The run**, as the afternoon run (see **The afternoon sweep**) |
+| "turn on the afternoon sweep" (also setup's and close-day's one-time question), "turn off the afternoon sweep", "move my afternoon sweep to 3" | **The afternoon sweep** |
 | "turn off Claude's estimates" / "turn Claude's estimates back on" | `claude_estimates: off` / remove that line, in the builder profile |
 | "test the midnight sweep" or `midnight sweep -t [path]` | **The run**, writing only a test file (see **Test mode**) |
 
@@ -48,8 +55,8 @@ grep -E '^(OBSIDIAN_VAULT_PATH|SLACK_USER_ID)=' ~/.claude/local-plugins/nsls-per
 
 `$V` below is `$OBSIDIAN_VAULT_PATH`. The builder profile is
 `$V/50-reference/builder-profile.md`; read `timezone`, `work_schedule`,
-`task_board`, `task_board_github`, `data_sources`, `claude_estimates` and
-`midnight_sweep` from it. Sweep files live in `$V/50-reference/sweeps/`.
+`task_board`, `task_board_github`, `data_sources`, `claude_estimates`,
+`midnight_sweep` and `afternoon_sweep` from it. Sweep files live in `$V/50-reference/sweeps/`.
 
 ## Turning it on
 
@@ -88,6 +95,45 @@ grep -E '^(OBSIDIAN_VAULT_PATH|SLACK_USER_ID)=' ~/.claude/local-plugins/nsls-per
 confirm. Old sweep files stay where they are; open-day ignores them once they
 are more than three days old.
 
+## The afternoon sweep (4 PM)
+
+The same run, at 4 PM on the day itself, so close-day doesn't start cold. By the
+time the builder closes, the day up to 4 PM is read, the list of things they did
+that weren't on their list is in the note (Step 5b), a first coaching is
+written, and their unmarked tasks carry Claude's light-blue estimates. The
+close only has to read what happened after 4 PM.
+
+**Turning it on.** Same as **Turning it on** above (desktop app needed, look
+before creating, record it, tell them in plain words), with:
+- `taskId`: `afternoon-sweep`, `title`: `☀️ Afternoon sweep`
+- `description`: `Workdays at 4 PM: read the day so close-day is quick`
+- `cronExpression`: `0 16 * * 1-5` when `work_schedule` is `weekdays` or
+  absent, `0 16 * * *` otherwise. "Move it to 3" changes the hour.
+- `prompt`: `This is the scheduled afternoon run. Run the midnight-sweep skill
+  from the NSLS Personal Toolkit (the skill named exactly midnight-sweep) as
+  its afternoon run, with its defaults. Never send messages, emails or Slack
+  posts to anyone. Keep the chat reply to two lines.`
+- profile line: `afternoon_sweep: on`. Tell them: it runs at 4 PM on workdays
+  while the Claude app is open; when they close the day, the things they did
+  that weren't on their list are already there. If it's a workday and before
+  their close, offer to run it now.
+
+**Turning it off:** `update_scheduled_task` on `afternoon-sweep` with
+`enabled: false`, and `afternoon_sweep: off` in the profile.
+
+**How the afternoon run differs** (everything else is **The run** below):
+- `SWEEP_DAY` is always the day it runs on, even when it fires late.
+- **Skip** if that day's note is already `status: closed` or has
+  `close_ready: 1` ("Day's already closing, nothing to prep."), or if it's a
+  scheduled run and today's sweep file is `status: complete` with a
+  `swept_through` at 3 PM or later.
+- Its coaching block is labelled `<!-- from: this afternoon's sweep -->`, and
+  its sweep file says `run: afternoon`.
+- **The midnight run that follows** (when both are on) starts its window at the
+  afternoon file's `swept_through` and replaces that file: carry the afternoon
+  file's `## The day` and `## Extra stuff you got done` lines into the new one,
+  add what came after, and never list anything twice.
+
 ## The run
 
 ### Step 1: Dates, and whether this run is needed
@@ -104,7 +150,8 @@ a cached date, and name absolute dates with the weekday in anything you write).
   to the last sweep, so nothing is skipped; only the most recent day gets
   estimates and coaching.
 - **`SWEEP_DAY`, a run by hand:** a date the builder names ("sweep Monday"),
-  otherwise today's date if it's 18:00 or later, otherwise yesterday's.
+  otherwise today's date if it's 18:00 or later, otherwise yesterday's. "Run
+  the afternoon sweep (now)" is the afternoon run: today.
 - **Already done?** For the scheduled run, if `$V/50-reference/sweeps/<SWEEP_DAY>.md`
   exists with `status: complete` and a `swept_through` after the end of
   `SWEEP_DAY`, stop and reply "Already swept at <time>." (A missed run and its
@@ -221,7 +268,7 @@ Only when `SWEEP_DAY`'s note is not `status: closed`, has no `close_ready: 1`
 (a close is waiting or running), and the profile doesn't say
 `claude_estimates: off`.
 
-**Writing to a daily note, safely** (this step and the next). The builder, the
+**Writing to a daily note, safely** (this step, Step 5 and Step 5b). The builder, the
 Command Center and close-day can all be changing the same note. So: never
 rewrite the whole file; change one line (or the one `## Coaching` block) at a
 time with the Edit tool, which refuses if the file changed since you read it.
@@ -258,13 +305,30 @@ builder's.
   (light blue). Click a level to set your own when you close the day." Put the
   bullets in `SWEEP_DAY`'s note under `## Coaching` (create it as its own `##`
   section before `## Morning Check-in`), at the top of the section after
-  `<!-- from: last night's sweep -->`. Keep any other labelled bullets below
-  it; replace an earlier sweep's block if this is a re-run.
+  `<!-- from: last night's sweep -->` (the afternoon run: `<!-- from: this
+  afternoon's sweep -->`). Keep any other labelled bullets below it; replace an
+  earlier sweep's block (either label) if this is a re-run or the midnight run
+  after an afternoon one.
 - **Either way**, put the forward-looking bullets for the next working day
   (its focus, its shape, anyone to follow up with) under
   `## Coaching for the morning` in the sweep file. Open-day copies them.
 
 Plain words, one idea per bullet, nothing private about another person.
+
+### Step 5b: Extra stuff you got done (unclosed days only)
+
+Skip when `SWEEP_DAY` is closed (close-day did this) or has `close_ready: 1`.
+Otherwise make close-day's Step 1j list (`skills/close-day/SKILL.md`: what
+counts, what doesn't, at most eight, each with where it shows) from what Step 2
+read. **A midnight run after an afternoon one** starts from the afternoon file's
+`## Extra stuff you got done` and adds what came after: keep those items, never
+list one twice, at most eight in all. Put it in the sweep file under `## Extra stuff you got done`, and at the
+top of the sweep's own `## Coaching` block in the note: the line
+`EXTRA STUFF YOU GOT DONE`, the items, then a `COACHING` line before Step 5's
+bullets. Write it by Step 4's safe-writing rule: re-read the note right before
+the edit, and stop if it is now `status: closed` or has `close_ready: 1`. The
+builder sees it in the Command Center straight away, and close-day starts from
+it. None found: leave both out.
 
 ### Step 6: Write the sweep file
 
@@ -281,6 +345,7 @@ Command Center strips) and the remaining estimate as `<!--e:X-->`.
 ---
 sweep_day: 2026-11-17
 swept_through: 2026-11-18T00:03:00-05:00
+run: midnight
 status: complete
 missed:
   email: 2026-11-16T00:02:00-05:00
@@ -311,6 +376,9 @@ missed:
 
 ## Claude's progress estimates
 - Write the rollout plan: 50% (draft in Claude thread "Security test", Nov 17)
+
+## Extra stuff you got done
+- Answered Alex on which account holds the storage key (Slack, 2:05 PM)
 
 ## Coaching for the morning
 - …
@@ -344,6 +412,7 @@ idempotency check is skipped.
 
 ## Edge cases
 
+- **Closed before 4 PM.** The afternoon run sees `status: closed` and skips.
 - **Weekends.** The weekday schedule skips Saturday and Sunday nights.
   Monday's open-day starts from Friday's sweep and checks everything since.
 - **The builder is still working when it runs.** Fine: estimates only go on

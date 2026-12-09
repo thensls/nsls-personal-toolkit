@@ -327,6 +327,21 @@ run is a 5-minute interview about your seat.
 
 If yes: tell them the first `/role-coach --week` run starts the interview (role-profile.md + optional role-trajectory.md). If they want Signal evidence, point them at `/signal-setup`. Nothing to write to .env — role-coach activates on the presence of `10-strategy/role-coaching/role-profile.md`.
 
+### Afternoon sweep (optional, recommended)
+
+Only in the Claude desktop app (this session has the scheduled-tasks tools);
+elsewhere skip it, and close-day asks the first time it runs in the app.
+
+```
+Would you like me to run a sweep at 4:00 so close-day runs faster?
+Each workday at 4 PM I'd read your day, so when you close it, the
+things you did that weren't on your list are already there. (y/n)
+```
+
+Yes: follow the midnight-sweep skill's **The afternoon sweep**, turning it on.
+No: add `afternoon_sweep: off` to the builder profile if it exists (close-day
+asks again only when there's no such line).
+
 ## Step 4: Write Config and Confirm
 
 Write `~/.claude/local-plugins/nsls-personal-toolkit/.env`:
