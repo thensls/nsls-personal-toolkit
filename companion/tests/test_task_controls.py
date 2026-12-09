@@ -353,7 +353,7 @@ def test_close_ready_sets_flag_not_status(client_with_today):
     # closing view now shows the waiting-for-Claude banner state
     html = client.get("/?closing=1").get_data(as_text=True)
     assert "Claude is closing your day" in html
-    assert "nsls-spinner" in html
+    assert "nsls-closing-bar--inline" in html
     assert "I'm done — close my day" not in html
 
 
@@ -379,7 +379,7 @@ def test_close_ready_goes_stale_after_window(client_with_today):
                     + note.read_text())
     html = client.get("/?closing=1").get_data(as_text=True)
     assert "Claude is closing your day" not in html
-    assert "nsls-spinner" not in html
+    assert "nsls-closing-bar--inline" not in html
     assert "Marked done" in html
     assert "close day" in html  # nudge to type it in chat
 
@@ -403,7 +403,7 @@ def test_close_ready_fresh_click_still_spins(client_with_today):
     client.post("/close-ready")
     html = client.get("/?closing=1").get_data(as_text=True)
     assert "Claude is closing your day" in html
-    assert "nsls-spinner" in html
+    assert "nsls-closing-bar--inline" in html
     assert "__closeSpinnerTimer" in html  # self-heal timer armed
 
 
@@ -452,7 +452,7 @@ def test_active_day_banner_offers_close_button(client_with_today):
     client.post("/listener-heartbeat")  # a Claude chat is listening
     client.post("/close-ready")
     html = client.get("/").get_data(as_text=True)
-    assert "Claude is closing your day" in html and "nsls-spinner" in html
+    assert "Claude is closing your day" in html and "nsls-closing-bar--inline" in html
     assert "I'm done — close my day" not in html
 
 
@@ -507,7 +507,7 @@ def test_close_ready_without_listener_shows_not_listening(client_with_today):
     html = client.post("/close-ready").get_data(as_text=True)
     assert "Claude isn't listening" in html
     assert "done" in html
-    assert "nsls-spinner" not in html
+    assert "nsls-closing-bar--inline" not in html
     # The durable flag is still persisted (open-day/close-day honor it later).
     assert parse_frontmatter(_note(vault)).get("close_ready") == "1"
 
@@ -519,7 +519,7 @@ def test_close_ready_with_listener_heartbeat_shows_spinner(client_with_today):
     assert client.post("/listener-heartbeat").status_code == 204
     html = client.post("/close-ready").get_data(as_text=True)
     assert "Claude is closing your day" in html
-    assert "nsls-spinner" in html
+    assert "nsls-closing-bar--inline" in html
     assert "Claude isn't listening" not in html
 
 

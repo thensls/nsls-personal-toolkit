@@ -93,3 +93,22 @@ def test_close_day_setting_a_stage_is_proof_enough(setup):
     _note(vault, _clicked("reading"))
     html = client.get("/?mode=command").get_data(as_text=True)
     assert "nsls-closing-card" in html
+
+
+def test_the_banner_bar_follows_close_steps_stage(setup):
+    # 2026-12-10: the banner had a spinner that said nothing about progress.
+    client, vault = setup
+    _note(vault, _clicked("reading"))
+    html = client.get("/?mode=command&closing=1").get_data(as_text=True)
+    banner = html[html.index("nsls-closing-bar--inline"):]
+    assert "width: 25%" in banner[:400] and "Reading what you marked today." in banner
+    assert "nsls-spinner" not in html
+
+
+def test_the_click_returns_the_shared_banner_with_a_starting_bar(setup):
+    client, vault = setup
+    _note(vault, "status: active\n")
+    client.post("/listener-heartbeat")
+    html = client.post("/close-ready").get_data(as_text=True)
+    assert "nsls-closing-bar--inline is-indeterminate" in html and "Starting… This page" in html
+    assert "__closeSpinnerTimer" in html and "nsls-spinner" not in html

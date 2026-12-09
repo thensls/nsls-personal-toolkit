@@ -1,7 +1,8 @@
 {# Honest close-in-progress banner. Shared by command_banner.html and
    day_open_banner.html so the copy can't drift. close_ready means the builder
    clicked "I'm done" — it does NOT prove a Claude close is attached. So:
-     - fresh click (not stale) -> optimistic spinner + a self-heal timer that
+     - fresh click (not stale) -> a progress bar moved by close-day's
+       `close_step:` (CLOSE_STEPS in server.py) + a self-heal timer that
        re-renders into the calm state if no close lands within the window.
      - stale (no close completed in time, or a flag left by a past session)
        -> calm nudge; never keep claiming Claude is doing something it isn't. #}
@@ -18,9 +19,10 @@
   <span class="nsls-subtle">(Your click was saved, but nothing's attached to pick it up right now.)</span>
 </div>
 {% else %}
+{% set step = CLOSE_STEPS.get(close_step or "", (0, "Starting…")) %}
 <div class="nsls-banner">
-  <span class="nsls-spinner" aria-hidden="true"></span><span class="font-medium">Claude is closing your day…</span>
-  This page will show your closing summary when it's done.
+  <span class="nsls-closing-bar nsls-closing-bar--inline{% if not step[0] %} is-indeterminate{% endif %}" aria-hidden="true"><span{% if step[0] %} style="width: {{ step[0] }}%"{% endif %}></span></span><span class="font-medium">Claude is closing your day…</span>
+  {{ step[1] }}{{ '' if step[1].endswith('…') else '.' }} This page will show your closing summary when it's done.
   <span class="nsls-subtle">(Taking more than a few minutes? Check the Claude chat.)</span>
   <script>(function(){if(window.__closeSpinnerTimer)clearTimeout(window.__closeSpinnerTimer);
     window.__closeSpinnerTimer=setTimeout(function(){window.__closeSpinnerTimer=null;

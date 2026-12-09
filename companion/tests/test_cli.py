@@ -221,6 +221,37 @@ def test_wait_close_ready_does_not_fire_on_stale_flag(tmp_path):
     assert wait_for_status(tmp_path, "2026-07-11", "close-ready", timeout=0.3, poll=0.05) is None
 
 
+def _clicked_note(vault, seconds_ago, extra=""):
+    from datetime import datetime, timedelta, timezone
+    at = (datetime.now(timezone.utc) - timedelta(seconds=seconds_ago)).isoformat()
+    (vault / "01-daily").mkdir(parents=True, exist_ok=True)
+    (vault / "01-daily" / "2026-07-11.md").write_text(
+        f'---\nstatus: active\nclose_ready: 1\nclose_ready_at: "{at}"\n{extra}---\n# n\n',
+        encoding="utf-8")
+
+
+def test_wait_close_ready_fires_on_click_just_before_arming(tmp_path):
+    """2026-12-10: the builder clicked 10 seconds before the listener armed.
+    The page said Claude was closing, and nothing ever closed the day."""
+    from companion.cli import wait_for_status
+    _clicked_note(tmp_path, seconds_ago=10)
+    assert wait_for_status(tmp_path, "2026-07-11", "close-ready", timeout=2, poll=0.05) == "close-ready"
+
+
+def test_wait_close_ready_ignores_click_older_than_the_window(tmp_path):
+    from companion.cli import wait_for_status
+    from companion.server import CLOSE_READY_STALE_SECONDS
+    _clicked_note(tmp_path, seconds_ago=CLOSE_READY_STALE_SECONDS + 5)
+    assert wait_for_status(tmp_path, "2026-07-11", "close-ready", timeout=0.3, poll=0.05) is None
+
+
+def test_wait_close_ready_ignores_fresh_click_a_close_already_took(tmp_path):
+    """close_step means a close is already running on that click."""
+    from companion.cli import wait_for_status
+    _clicked_note(tmp_path, seconds_ago=10, extra="close_step: reading\n")
+    assert wait_for_status(tmp_path, "2026-07-11", "close-ready", timeout=0.3, poll=0.05) is None
+
+
 def test_wait_close_ready_fires_on_fresh_transition(tmp_path):
     import threading, time
     from companion.cli import wait_for_status
