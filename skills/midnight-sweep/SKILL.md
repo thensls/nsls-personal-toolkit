@@ -152,6 +152,20 @@ a cached date, and name absolute dates with the weekday in anything you write).
 - **`SWEEP_DAY`, a run by hand:** a date the builder names ("sweep Monday"),
   otherwise today's date if it's 18:00 or later, otherwise yesterday's. "Run
   the afternoon sweep (now)" is the afternoon run: today.
+- **Is there an open day to sweep? Check this before anything else**, on
+  every run: midnight or afternoon, scheduled or by hand. Read the `status:`
+  in `SWEEP_DAY`'s note (`$V/01-daily/<SWEEP_DAY>.md`). Sweep only when it
+  says `planning` or `active`, meaning the day was opened (by open-day, the
+  companion's "Open tomorrow", or reset-day) and isn't closed yet. Otherwise
+  reply in one line, write nothing, and stop:
+  - no note, or a note with no `status:` (only close-day's seed, so the day was
+    never opened): "No open day for <Weekday, Mon D>, so nothing to sweep."
+  - `status: closed`, or `close_ready: 1`: "<Weekday, Mon D> is already closed
+    (or closing), so close-day has it covered."
+
+  The reason: a day nobody opened has no plan to measure, and a closed day has
+  already been read by close-day. When there's no fresh sweep, the next
+  open-day does its own full check. Test mode skips this check.
 - **Already done?** For the scheduled run, if `$V/50-reference/sweeps/<SWEEP_DAY>.md`
   exists with `status: complete` and a `swept_through` after the end of
   `SWEEP_DAY`, stop and reply "Already swept at <time>." (A missed run and its
@@ -171,9 +185,8 @@ a cached date, and name absolute dates with the weekday in anything you write).
 Read `SWEEP_DAY`'s daily note (`$V/01-daily/<SWEEP_DAY>.md`): its `status`,
 the Top 3 and Bonus with their markers, `### Done`, `### Deleted`,
 `### Deferred`, `### Unplanned`, `## Carrying Over`, and any AI suggestions.
-This is what the builder marked in the Command Center. If there is no note
-(a day off), still sweep: asks may have arrived. Skip Steps 4 and 5 for that
-day.
+This is what the builder marked in the Command Center. (Step 1 has already
+stopped the run if there was no open note for the day.)
 
 Then gather the day from every source the profile turns on, in parallel where
 the surface allows. Resolve each connector's live tool name from this

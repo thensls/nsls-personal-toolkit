@@ -8,6 +8,7 @@ Each release has a per-file detail page describing the change, its cost to adopt
 
 ---
 
+- **2026-12-09** — [Sweeps only run when there's an open day](2026-12-09-sweeps-need-an-open-day.md) — 0 min. A sweep on a day you never opened, or one you already closed, says so in one line and stops, so the 4 PM sweep can run every day.
 - **2026-12-09** — [A 4 PM sweep, so close-day starts with your day already read](2026-12-09-afternoon-sweep.md) — 0 min. Say "turn on the afternoon sweep": at 4 PM Claude reads your day, so when you close, the extra things you did are already listed.
 - **2026-12-09** — [Close-day finds what you did that was never on your list](2026-12-09-close-extra-stuff.md) — 0 min. When you close the day, Claude lists the real work you did that wasn't on your sheet, under EXTRA STUFF YOU GOT DONE at the top of your coaching.
 - **2026-12-09** — [Close your day in a minute, and open tomorrow while the coaching finishes](2026-12-09-close-in-two-passes.md) — 0 min. Close-day closes the day and sets up tomorrow first; your coaching keeps coming in the background with a small progress bar, so you can open tomorrow straight away.
