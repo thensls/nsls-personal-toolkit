@@ -268,7 +268,7 @@ Only when `SWEEP_DAY`'s note is not `status: closed`, has no `close_ready: 1`
 (a close is waiting or running), and the profile doesn't say
 `claude_estimates: off`.
 
-**Writing to a daily note, safely** (this step and the next). The builder, the
+**Writing to a daily note, safely** (this step, Step 5 and Step 5b). The builder, the
 Command Center and close-day can all be changing the same note. So: never
 rewrite the whole file; change one line (or the one `## Coaching` block) at a
 time with the Edit tool, which refuses if the file changed since you read it.
@@ -323,8 +323,10 @@ counts, what doesn't, at most eight, each with where it shows) from what Step 2
 read. Put it in the sweep file under `## Extra stuff you got done`, and at the
 top of the sweep's own `## Coaching` block in the note: the line
 `EXTRA STUFF YOU GOT DONE`, the items, then a `COACHING` line before Step 5's
-bullets. The builder sees it in the Command Center straight away, and
-close-day starts from it. None found: leave both out.
+bullets. Write it by Step 4's safe-writing rule: re-read the note right before
+the edit, and stop if it is now `status: closed` or has `close_ready: 1`. The
+builder sees it in the Command Center straight away, and close-day starts from
+it. None found: leave both out.
 
 ### Step 6: Write the sweep file
 
