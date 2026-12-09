@@ -1260,6 +1260,15 @@ def _close_ready_freshness(fm: dict) -> tuple[bool, bool, int]:
     return True, False, int((CLOSE_READY_STALE_SECONDS - elapsed) * 1000) + 1000
 
 
+# close-day's first pass reports its stage as `close_step:` in the note
+# (SKILL.md Step 0.55). One map for both closing bars, the banner's and the
+# centered card's; no stage yet reads as "Starting…".
+CLOSE_STEPS = {
+    "reading": (25, "Reading what you marked today"),
+    "writing": (60, "Writing your close and what carries over"),
+    "seeding": (90, "Setting up tomorrow's suggestions"),
+}
+
 # close-day runs in two passes. The first closes the day and sets up tomorrow
 # (the centered card above). The second runs after it, so the builder can open
 # the next day meanwhile: it reads email, Slack, meetings and Claude chats for
@@ -1503,6 +1512,8 @@ def create_app(vault_path: str) -> Flask:
         # First-run tips the builder has dismissed, read fresh per render so a
         # dismissal from another tab or browser holds everywhere.
         return {"callouts_dismissed": dismissed_callouts(app.config["VAULT_PATH"])}
+
+    app.jinja_env.globals["CLOSE_STEPS"] = CLOSE_STEPS
     # Pick up template edits on the next request without a server restart. The
     # server runs with debug=off (no auto-reloader), so without this a template
     # change is invisible until the process is restarted — the recurring "stale
@@ -1645,21 +1656,14 @@ def create_app(vault_path: str) -> Flask:
                 "attached to pick it up right now.)</span></div>"
             )
         # Replaces the whole clicked banner (hx-target="closest .nsls-banner");
-        # the twin banner instance catches up on the next SSE re-render. Keep
-        # this markup in sync with command_banner.html's close_ready branch.
-        # The inline timer self-heals a tab left open on the spinner: if no
-        # close lands within the window, it re-renders into the calm state.
-        recheck_ms = CLOSE_READY_STALE_SECONDS * 1000 + 1000
-        banner = (
-            '<div class="nsls-banner"><span class="nsls-spinner" aria-hidden="true"></span>'
-            '<span class="font-medium">Claude is closing your day…</span> '
-            "This page will show your closing summary when it's done. "
-            '<span class="nsls-subtle">(Taking more than a few minutes? Check the Claude chat.)</span>'
-            "<script>(function(){if(window.__closeSpinnerTimer)clearTimeout(window.__closeSpinnerTimer);"
-            "window.__closeSpinnerTimer=setTimeout(function(){window.__closeSpinnerTimer=null;"
-            "if(window.__toolkitReloadMain)window.__toolkitReloadMain(true);else location.reload();},"
-            f"{recheck_ms});}})();</script></div>"
-        )
+        # the twin banner instance catches up on the next SSE re-render. The
+        # same template command_banner.html uses, so the two can't drift. Its
+        # timer self-heals a tab left open on the bar: if no close lands within
+        # the window, it re-renders into the calm state.
+        banner = render_template(
+            "_components/closing_status.html", close_ready_stale=False,
+            close_running=True, close_step="",
+            close_ready_recheck_ms=CLOSE_READY_STALE_SECONDS * 1000 + 1000)
         # The centered progress card, swapped in by id (out of band) so the
         # click shows it at once; later renders carry it from day.html.
         overlay = render_template("_components/closing_overlay.html",

@@ -336,19 +336,27 @@ def wait_for_status(vault_path, date_str, target, timeout, poll=1.0, heartbeat=N
     **Fires only on a TRANSITION into the target, never a pre-existing
     signal.** A stale ``close_ready: 1`` left by an earlier incomplete close
     used to make this return instantly at arm time (misread as a "clock jump
-    fires it early"). The timeout uses the monotonic clock, so a wall-clock
-    jump can never trip it early.
+    fires it early"). One exception for 'close-ready': a click the builder
+    made moments before the listener armed (its ``close_ready_at`` inside the
+    server's CLOSE_READY_STALE_SECONDS window, no close already running) counts
+    at once — the page shows "Claude is closing your day" for it, so nothing
+    may leave it waiting. The timeout uses the monotonic clock, so a
+    wall-clock jump can never trip it early.
     """
     import time as _time
     from companion.parsers import parse_frontmatter
+    from companion.server import _close_ready_freshness
 
     note = Path(vault_path) / "01-daily" / f"{date_str}.md"
 
-    def signals() -> tuple[str, bool]:
+    def frontmatter() -> dict:
         try:
-            fm = parse_frontmatter(note.read_text(encoding="utf-8"))
+            return parse_frontmatter(note.read_text(encoding="utf-8"))
         except (FileNotFoundError, OSError):
-            return "", False
+            return {}
+
+    def signals() -> tuple[str, bool]:
+        fm = frontmatter()
         return fm.get("status", ""), fm.get("close_ready") in ("1", "true", "yes")
 
     def matched(status: str, ready: bool):
@@ -364,7 +372,13 @@ def wait_for_status(vault_path, date_str, target, timeout, poll=1.0, heartbeat=N
             return None
         return None  # 'any' handled separately below
 
-    status0, ready0 = signals()
+    fm0 = frontmatter()
+    status0 = fm0.get("status", "")
+    ready0 = fm0.get("close_ready") in ("1", "true", "yes")
+    if target == "close-ready" and ready0 and status0 != "closed" and not fm0.get("close_step"):
+        _, stale, _ = _close_ready_freshness(fm0)
+        if not stale:
+            return "close-ready"  # clicked just before we armed
     # If the target is ALREADY satisfied at arm time, don't fire — wait for
     # the next transition. (A genuinely already-closed day is the one
     # exception for 'closed', where there's nothing further to wait for.)

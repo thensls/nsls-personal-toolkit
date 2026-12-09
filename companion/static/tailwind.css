@@ -791,3 +791,5 @@ body {
 .nsls-closing-step { margin: 0.75rem 0 0.25rem; font-weight: 600; color: var(--nsls-nearblack); }
 .nsls-closing-note { margin: 0; font-size: 0.8rem; }
 @media (prefers-reduced-motion: reduce) { .nsls-closing-bar.is-indeterminate > span { animation: none; width: 100%; opacity: .5; } }
+/* The same bar, small, in the closing banner's line. */
+.nsls-closing-bar--inline { display: inline-block; width: 5.5rem; height: 8px; margin-right: 8px; vertical-align: middle; }

@@ -1,15 +1,10 @@
 {# Centered progress while Claude closes the day (after "I'm done — close my
    day"). close-day reports its stage in the note's frontmatter as
-   `close_step:` (reading → writing → seeding); every note change re-renders
+   `close_step:` (reading → writing → seeding, CLOSE_STEPS in server.py); every note change re-renders
    the page, so the bar moves on its own. No stage yet: an indeterminate bar.
    The page flips to the closed day when the note says `status: closed`.
    `oob` marks the copy the /close-ready click returns, swapped in by id. #}
-{% set steps = {
-  "reading": (25, "Reading what you marked today"),
-  "writing": (60, "Writing your close and what carries over"),
-  "seeding": (90, "Setting up tomorrow's suggestions"),
-} %}
-{% set step = steps.get(close_step or "", (0, "Starting…")) %}
+{% set step = CLOSE_STEPS.get(close_step or "", (0, "Starting…")) %}
 <div id="closing-overlay" class="nsls-closing-overlay" role="status" aria-live="polite"{% if oob %} hx-swap-oob="true"{% endif %}>
   <div class="nsls-closing-card">
     <h2 class="nsls-closing-title">Claude is closing your day</h2>
