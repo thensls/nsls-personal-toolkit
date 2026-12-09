@@ -320,7 +320,9 @@ Plain words, one idea per bullet, nothing private about another person.
 Skip when `SWEEP_DAY` is closed (close-day did this) or has `close_ready: 1`.
 Otherwise make close-day's Step 1j list (`skills/close-day/SKILL.md`: what
 counts, what doesn't, at most eight, each with where it shows) from what Step 2
-read. Put it in the sweep file under `## Extra stuff you got done`, and at the
+read. **A midnight run after an afternoon one** starts from the afternoon file's
+`## Extra stuff you got done` and adds what came after: keep those items, never
+list one twice, at most eight in all. Put it in the sweep file under `## Extra stuff you got done`, and at the
 top of the sweep's own `## Coaching` block in the note: the line
 `EXTRA STUFF YOU GOT DONE`, the items, then a `COACHING` line before Step 5's
 bullets. Write it by Step 4's safe-writing rule: re-read the note right before
