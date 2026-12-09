@@ -41,7 +41,7 @@ def test_a_running_close_shows_the_card_with_its_stage(setup):
     _note(vault, _clicked("writing"))
     html = client.get("/?mode=command").get_data(as_text=True)
     assert "nsls-closing-card" in html and "Claude is closing your day" in html
-    assert "Writing your work log" in html and "width: 60%" in html
+    assert "Writing your close" in html and "width: 60%" in html
 
 
 def test_before_any_stage_the_bar_is_indeterminate(setup):

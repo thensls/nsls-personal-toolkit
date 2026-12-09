@@ -248,7 +248,8 @@ builder's.
 
 ### Step 5: Coaching
 
-- **`SWEEP_DAY` is closed:** close-day already wrote its coaching. Leave it.
+- **`SWEEP_DAY` is closed:** close-day already wrote its coaching, or is still
+  writing it (a `coaching_step:` key). Leave it.
 - **Not closed:** write two to four short bullets about the day, from what the
   builder marked in the Command Center and what they did across meetings,
   Slack and Claude threads: one thing that went well and why it matters, one

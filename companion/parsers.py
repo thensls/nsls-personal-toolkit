@@ -238,7 +238,12 @@ def parse_coaching(body: str | None) -> dict:
 
     def end_para():
         if para:
-            blocks.append({"type": "p", "text": " ".join(para)})
+            text = " ".join(para)
+            # A short line in capitals with real words (EXTRA STUFF YOU GOT
+            # DONE, COACHING) is a heading; "OK" or "2026" is not.
+            head = (text == text.upper() and len(text) < 80
+                    and sum(c.isalpha() for c in text) >= 5)
+            blocks.append({"type": "p", "text": text, "head": head})
             para.clear()
 
     for raw in _HTML_COMMENT.sub("", body).splitlines():

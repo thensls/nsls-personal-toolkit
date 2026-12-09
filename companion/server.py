@@ -1260,6 +1260,66 @@ def _close_ready_freshness(fm: dict) -> tuple[bool, bool, int]:
     return True, False, int((CLOSE_READY_STALE_SECONDS - elapsed) * 1000) + 1000
 
 
+# close-day runs in two passes. The first closes the day and sets up tomorrow
+# (the centered card above). The second runs after it, so the builder can open
+# the next day meanwhile: it reads email, Slack, meetings and Claude chats for
+# what they did that wasn't on their list, then writes the coaching. Its stage
+# is `coaching_step:` in the closed day's frontmatter, with `coaching_since:`
+# for when the first pass handed over; it is removed when the coaching lands.
+COACHING_STEPS = {
+    "queued": (10, "Coaching is next"),
+    "reading": (40, "Checking your email, Slack, meetings and Claude chats"),
+    "writing": (80, "Writing your coaching"),
+}
+# Past this, the second pass has died (its session closed): say so, and how to
+# restart it, instead of showing a bar that never moves.
+COACHING_STALE_SECONDS = 30 * 60
+# How far back the next day looks for a closed day still writing its coaching
+# (closing Monday on Wednesday opens Wednesday).
+COACHING_LOOKBACK_DAYS = 7
+
+
+def _coaching_progress(vault: Path, fm: dict, today: str) -> dict | None:
+    """The second pass of close-day, if it is still writing coaching for this
+    day, or for the closed day just before it (the builder opened the next day
+    while it ran). None when nothing is coming.
+
+    Returns {"pct", "label", "stale", "from_date"}; from_date is the earlier
+    day's date when the coaching on this page is coming from it."""
+    source, from_date = (fm, None) if fm.get("coaching_step") else (None, None)
+    if source is None:
+        day = datetime.strptime(today, "%Y-%m-%d").date()
+        for back in range(1, COACHING_LOOKBACK_DAYS + 1):
+            d = (day - timedelta(days=back)).isoformat()
+            p = vault / "01-daily" / f"{d}.md"
+            if not p.exists():
+                continue
+            try:
+                prev = parse_frontmatter(p.read_text(encoding="utf-8"))
+            except (OSError, UnicodeDecodeError):
+                return None
+            if prev.get("status") != "closed":
+                continue  # an unclosed day in between doesn't hide the closed one
+            if prev.get("coaching_step"):
+                source, from_date = prev, d
+            break  # only the nearest closed day counts
+    if source is None:
+        return None
+    pct, label = COACHING_STEPS.get(source.get("coaching_step", "").strip(),
+                                    COACHING_STEPS["queued"])
+    stale = True
+    raw = source.get("coaching_since", "").strip()
+    try:
+        started = datetime.fromisoformat(raw) if raw else None
+    except ValueError:
+        started = None
+    if started is not None:
+        if started.tzinfo is None:
+            started = started.astimezone()  # a local time, as close-day writes it
+        stale = (datetime.now(timezone.utc) - started).total_seconds() >= COACHING_STALE_SECONDS
+    return {"pct": pct, "label": label, "stale": stale, "from_date": from_date}
+
+
 def _build_day_context(app, daily_md: str, top_3: list, bonus: list, today: str) -> dict:
     """Assemble template context shared by all four day-tab modes.
 
@@ -1358,6 +1418,7 @@ def _build_day_context(app, daily_md: str, top_3: list, bonus: list, today: str)
     coaching = parse_coaching(sections.get("Coaching"))
     if coaching["state"] == "none" and close_ready and not close_ready_stale and listener_live:
         coaching = {"state": "writing", "label": "", "blocks": []}
+    coaching_progress = _coaching_progress(app.config["VAULT_PATH"], fm, today)
     # After closing: closing today offers tomorrow; closing a day you're
     # catching up on offers TODAY (closing Tuesday on Friday means you want
     # Friday, not Wednesday).
@@ -1400,6 +1461,7 @@ def _build_day_context(app, daily_md: str, top_3: list, bonus: list, today: str)
         "step": step,
         "plan": plan,
         "coaching": coaching,
+        "coaching_progress": coaching_progress,
         "next_day": next_day.isoformat(),
         "open_next_label": open_next_label,
     }
