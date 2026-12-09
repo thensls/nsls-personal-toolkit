@@ -1329,6 +1329,157 @@ def _coaching_progress(vault: Path, fm: dict, today: str) -> dict | None:
     return {"pct": pct, "label": label, "stale": stale, "from_date": from_date}
 
 
+def _next_day(today: str) -> date:
+    """The day "Open tomorrow" opens after closing ``today``: tomorrow, or
+    today's real date when closing a day that has already passed."""
+    the_day = datetime.strptime(today, "%Y-%m-%d").date()
+    real_today = date.today()
+    return real_today if the_day < real_today else the_day + timedelta(days=1)
+
+
+# A close the sweep prepared (midnight-sweep Step 6, `## Prepared close` in
+# `50-reference/sweeps/<day>.md`): the Closing Note and tomorrow's suggestions,
+# in close-day pass 1's formats. The I'm-done click applies it in code, so the
+# day closes in a second instead of waiting on a Claude pass 1. Carry-overs are
+# not prepared: the builder keeps marking progress after the sweep, so they are
+# built from the note as it is at the click, by close-day's Step 0.6 rule.
+def _prepared_close(vault: Path, day: str) -> dict | None:
+    path = vault / "50-reference" / "sweeps" / f"{day}.md"
+    try:
+        md = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    if parse_frontmatter(md).get("status") != "complete":
+        return None
+    note, suggestions, current = [], [], None
+    for line in parse_daily_note_sections(md).get("Prepared close", "").splitlines():
+        if line.startswith("### "):
+            title = line[4:].strip().lower()
+            current = ("note" if title == "closing note"
+                       else "suggestions" if title.startswith("ai suggested:") else None)
+            if current == "suggestions":
+                suggestions.append(line)
+            continue
+        if current == "note":
+            note.append(line)
+        elif current == "suggestions":
+            suggestions.append(line)
+    closing_note = "\n".join(note).strip()
+    if not closing_note:
+        return None
+    return {"closing_note": closing_note, "suggestions": "\n".join(suggestions).strip()}
+
+
+def _carry_over_body(md: str) -> str:
+    """`## Carrying Over` by close-day's Step 0.6 rule: what's already there,
+    plus Top 3 and Bonus items under 100% and `### Deferred` items. Skips
+    Deleted (and Done); keeps `<!--e:X-->`; never copies `<!--c:NN-->`."""
+    sections = parse_daily_note_sections(md)
+    morning = sections.get("Morning Check-in", "")
+    gone = {_norm_suggestion(t) for h in ("Deleted", "Done", "Dismissed")
+            for t in _extract_subsection_items(morning, h)}
+    lines = [ln for ln in sections.get("Carrying Over", "").splitlines()
+             if ln.strip() not in ("", "-")]
+    have = {_norm_suggestion(_strip_est(t)[0]) for t in _extract_carryover_texts(md)}
+
+    def add(text: str, est: float | None) -> None:
+        text, marked = _strip_est(_CLAUDE_EST_RE.sub("", text).strip())
+        est = est if est is not None else marked
+        key = _norm_suggestion(text)
+        if not text or key in gone or key in have:
+            return
+        have.add(key)
+        lines.append(f"- {text}" + (f" <!--e:{_fmt_hours(est)}-->" if est else ""))
+
+    for it in _extract_top_3(morning) + _extract_bonus(morning):
+        if not it["checked"] and max(it["progress"], it["claude"] or 0) < 100:
+            add(it["text"], it["est"])
+    in_deferred = False
+    for line in morning.splitlines():
+        s = line.strip()
+        if s.startswith("###"):
+            in_deferred = s == "### Deferred"
+        elif in_deferred and s.startswith("- "):
+            add(s[2:], None)
+    return "\n".join(lines)
+
+
+def _drop_frontmatter_key(md: str, key: str) -> str:
+    if not md.startswith("---"):
+        return md
+    end = md.find("\n---", 3)
+    if end == -1:
+        return md
+    block = re.sub(rf"\n{re.escape(key)}[ \t]*:[^\n]*", "", md[3:end])
+    return "---" + block + md[end:]
+
+
+# close-day Step 8's seed for tomorrow's note.
+_TOMORROW_SEED = """# {date} — {weekday}
+
+## Morning Check-in
+- Energy:
+
+{suggestions}
+
+### My Top 3
+1.
+2.
+3.
+
+### Brain Dump
+*Capture anything on your mind throughout the day — ideas, half-formed plans, decisions to make, things to figure out, reminders. Close-day routes these at end of day.*
+-
+
+## Active Projects
+```dataview
+TABLE WITHOUT ID link(file.link, title) AS "Project", next-action AS "Next Action", collaborators AS "With"
+FROM "20-projects"
+WHERE type = "project" AND status = "active"
+SORT priority ASC
+```
+
+## Work Log
+-
+
+## End of Day
+- Energy:
+"""
+
+
+def _apply_prepared_close(vault: Path, note_path: Path, day: str, prepared: dict,
+                          coaching: bool) -> None:
+    """Close ``day`` from the sweep's prepared close, as close-day pass 1
+    would. Tomorrow's note first (only if it doesn't exist), then one write of
+    the day's note with `status: closed` in it. ``coaching`` (a Claude
+    listener is attached to write pass 2) queues the coaching bar; without
+    one, the page doesn't claim coaching is on its way."""
+    nxt = _next_day(day)
+    tomorrow = vault / "01-daily" / f"{nxt.isoformat()}.md"
+    if prepared["suggestions"]:
+        try:
+            with open(tomorrow, "x", encoding="utf-8", newline="") as fh:
+                fh.write(_TOMORROW_SEED.format(date=nxt.isoformat(), weekday=nxt.strftime("%A"),
+                                               suggestions=prepared["suggestions"]))
+        except FileExistsError:
+            pass  # open-day or the builder made it already: leave it alone
+    since = datetime.now().astimezone().isoformat(timespec="seconds")
+
+    def close(md: str) -> str:
+        md = _replace_section_body(md, "Closing Note", prepared["closing_note"])
+        carry = _carry_over_body(md)
+        if carry:
+            md = _replace_section_body(md, "Carrying Over", carry)
+        for key in ("close_ready", "close_ready_at", "close_step"):
+            md = _drop_frontmatter_key(md, key)
+        if coaching:
+            md = set_frontmatter(md, "coaching_step", "queued")
+            md = set_frontmatter(md, "coaching_since", f'"{since}"')
+        return set_frontmatter(md, "status", "closed")
+
+    safe_modify(note_path, close)
+
+
 def _build_day_context(app, daily_md: str, top_3: list, bonus: list, today: str) -> dict:
     """Assemble template context shared by all four day-tab modes.
 
@@ -1433,10 +1584,10 @@ def _build_day_context(app, daily_md: str, top_3: list, bonus: list, today: str)
     # Friday, not Wednesday).
     the_day = datetime.strptime(today, "%Y-%m-%d").date()
     real_today = date.today()
+    next_day = _next_day(today)
     if the_day < real_today:
-        next_day, open_next_label = real_today, "Open today"
+        open_next_label = "Open today"
     else:
-        next_day = the_day + timedelta(days=1)
         open_next_label = "Open tomorrow" if the_day == real_today else "Open the next day"
     return {
         "today": today,
@@ -1628,6 +1779,19 @@ def create_app(vault_path: str) -> Flask:
         note_path = app.config["VAULT_PATH"] / "01-daily" / f"{today}.md"
         if not note_path.exists():
             return ("today's note not found", 404)
+        # The sweep already prepared this close: apply it here and show the
+        # closed day at once. A Claude listener, if attached, wakes on
+        # `status: closed` and writes only the coaching (close-day pass 2).
+        fm = parse_frontmatter(note_path.read_text(encoding="utf-8"))
+        prepared = (None if fm.get("status") == "closed" or fm.get("close_step")
+                    else _prepared_close(app.config["VAULT_PATH"], today))
+        if prepared is not None:
+            _apply_prepared_close(app.config["VAULT_PATH"], note_path, today, prepared,
+                                  coaching=_listener_live())
+            broadcast(f"01-daily/{today}.md")
+            resp = Response("")
+            resp.headers["HX-Redirect"] = f"/?date={today}"
+            return resp
         # Stamp WHEN the click happened so the spinner can't over-promise
         # forever: if no close completes within CLOSE_READY_STALE_SECONDS, the
         # next render falls back to the calm "nudge Claude" state.
