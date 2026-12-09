@@ -8,6 +8,7 @@ Each release has a per-file detail page describing the change, its cost to adopt
 
 ---
 
+- **2026-12-10** — [Coaching still arrives when Claude can't start a helper](2026-12-10-coaching-fallback.md) — 0 min. If close-day can't start its background helper for the coaching, it writes the coaching itself instead of leaving the bar to say "Didn't finish".
 - **2026-12-10** — [With the afternoon sweep on, I'm done closes your day in a second](2026-12-10-close-in-a-second.md) — 0 min. The sweep prepares your closing note and tomorrow's suggestions, so the click closes the day at once with Open tomorrow ready; the coaching follows.
 - **2026-12-10** — [Closing your day: an early click counts, and a progress bar shows how far along it is](2026-12-10-close-click-and-progress-bar.md) — 0 min. Clicking I'm done a few seconds before Claude starts listening now closes your day, and the closing banner shows a progress bar with the step it's on instead of a spinner.
 - **2026-12-09** — [Sweeps only run when there's an open day](2026-12-09-sweeps-need-an-open-day.md) — 0 min. A sweep on a day you never opened, or one you already closed, says so in one line and stops, so the 4 PM sweep can run every day.
