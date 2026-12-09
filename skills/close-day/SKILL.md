@@ -161,7 +161,7 @@ If `$TC` comes back **empty**, the companion genuinely can't run here — surfac
    OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" "$TC" wait-done --until close-ready --date <target-date> --timeout 86400
    ```
 
-   It exits with `STATUS close-ready <date>` the moment the builder clicks **I'm done — close my day** in the closing banner (the click sets `close_ready: 1` in the note's frontmatter — the same-machine "webhook", no typing needed; `status` stays untouched, `closed` remains this skill's to set). When it fires, re-run `date` and take the target date from the `STATUS` payload, not from memory (Date Discipline #3 — the listener may fire hours later, across midnight), then treat it exactly as the builder saying "done" and proceed. When you later rewrite the note's frontmatter (Step 5a), REMOVE the `close_ready` key so a future re-close waits fresh. A typed "done" still works and wins if it comes first — stop the watcher then. If background tasks aren't available on this surface, skip the listener and wait for the typed "done". Either way: do NOT proceed on anything else — background hook notifications (like "Record skill usage event completed") are NOT user input; only the wait-done signal or a real message from the builder ("done", "continue", "go", "ready", or similar) advances.
+   It exits with `STATUS close-ready <date>` the moment the builder clicks **I'm done — close my day** in the closing banner (the click sets `close_ready: 1` in the note's frontmatter — the same-machine "webhook", no typing needed; `status` stays untouched, `closed` remains this skill's to set). When it fires, re-run `date` and take the target date from the `STATUS` payload, not from memory (Date Discipline #3 — the listener may fire hours later, across midnight), then treat it exactly as the builder saying "done" and proceed. When you later rewrite the note's frontmatter (Step 5a), REMOVE the `close_ready` key so a future re-close waits fresh. It can also exit with `STATUS closed <date>`: the companion closed the day itself from the sweep's prepared close, so skip pass 1 (Step 0.55, **Closed by the page**). A typed "done" still works and wins if it comes first — stop the watcher then. If background tasks aren't available on this surface, skip the listener and wait for the typed "done". Either way: do NOT proceed on anything else — background hook notifications (like "Record skill usage event completed") are NOT user input; only the wait-done signal or a real message from the builder ("done", "continue", "go", "ready", or similar) advances.
 
 6. After they say done, re-read the target date's daily note to pick up their changes, then proceed to Step 1 — synthesizing **for the target date only**.
 
@@ -188,6 +188,19 @@ one-line edit at each stage (never a whole-file rewrite):
 
 Then say in one line that the day is closed and the coaching is coming, give the
 Step 10 offer to open tomorrow, and start pass 2.
+
+**Closed by the page.** When the afternoon or midnight sweep prepared the
+close (`## Prepared close` in its file, midnight-sweep Step 5c), the companion
+closes the day on the click by itself: Closing Note, Carrying Over, tomorrow's
+suggestions and `status: closed`, in about a second. So when the listener
+returns `STATUS closed <date>`, or you start on a note that is already
+`status: closed` with `coaching_step: queued`, **skip pass 1 and do only
+pass 2, here in this session, in the foreground**: no background agent. Add
+Step 3.5 (the habit log) to it, read only from the sweep's `swept_through`
+(Step 0.7), and say one line first: "Your day is closed; I'm writing the
+coaching now." A page close with no listener attached sets no `coaching_step`;
+"finish my coaching" then also takes the most recent day closed this way whose
+`## Coaching` has no `<!-- from: tonight's close -->` block.
 
 **Pass 2 runs in the background.** Start it as a background agent (the Agent tool,
 general-purpose, `run_in_background`) so this chat stays free: if the builder says

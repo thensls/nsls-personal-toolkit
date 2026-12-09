@@ -8,6 +8,7 @@ Each release has a per-file detail page describing the change, its cost to adopt
 
 ---
 
+- **2026-12-10** — [With the afternoon sweep on, I'm done closes your day in a second](2026-12-10-close-in-a-second.md) — 0 min. The sweep prepares your closing note and tomorrow's suggestions, so the click closes the day at once with Open tomorrow ready; the coaching follows.
 - **2026-12-10** — [Closing your day: an early click counts, and a progress bar shows how far along it is](2026-12-10-close-click-and-progress-bar.md) — 0 min. Clicking I'm done a few seconds before Claude starts listening now closes your day, and the closing banner shows a progress bar with the step it's on instead of a spinner.
 - **2026-12-09** — [Sweeps only run when there's an open day](2026-12-09-sweeps-need-an-open-day.md) — 0 min. A sweep on a day you never opened, or one you already closed, says so in one line and stops, so the 4 PM sweep can run every day.
 - **2026-12-09** — [A 4 PM sweep, so close-day starts with your day already read](2026-12-09-afternoon-sweep.md) — 0 min. Say "turn on the afternoon sweep": at 4 PM Claude reads your day, so when you close, the extra things you did are already listed.

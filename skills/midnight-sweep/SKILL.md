@@ -343,6 +343,27 @@ the edit, and stop if it is now `status: closed` or has `close_ready: 1`. The
 builder sees it in the Command Center straight away, and close-day starts from
 it. None found: leave both out.
 
+### Step 5c: Prepare the close (unclosed days only)
+
+Skip when `SWEEP_DAY` is closed or has `close_ready: 1`. Otherwise write what
+close-day's pass 1 would, so the companion can close the day itself the moment
+the builder clicks **I'm done — close my day**: no Claude step, about a second.
+
+- **Closing Note:** close-day Step 3's `## Closing Note`, two or three plain
+  sentences for the closed-day card, from the day as Steps 2 to 5b read it.
+- **Tomorrow's suggestions:** Step 3's open list in close-day Step 8's format.
+  `### AI Suggested: Tomorrow's Top 3 (from last night's close)` holds the three
+  strongest, then `### AI Suggested: More for tomorrow (from last night's close)`
+  the rest, and `### AI Suggested: Delegate These` any that someone else should
+  own (`1. **Task** → Person — why`). Each line is
+  `1. **Verb-first title, about 8 words** — why <!--e:X-->`; close-day Step 3's
+  rules apply (never re-suggest what was deleted or done in the last 7 days).
+- **Not the carry-overs:** the builder keeps marking progress after the sweep,
+  so the companion builds those from the note at the click.
+
+They go under `## Prepared close` in the sweep file (Step 6). The companion
+uses them only once the file says `status: complete`.
+
 ### Step 6: Write the sweep file
 
 Write `$V/50-reference/sweeps/<SWEEP_DAY>.md` (create the folder if needed).
@@ -395,6 +416,17 @@ missed:
 
 ## Coaching for the morning
 - …
+
+## Prepared close
+### Closing Note
+The security test passed and four PRs merged. The rollout plan carries to Wednesday, half drafted, so start there while it's fresh.
+
+### AI Suggested: Tomorrow's Top 3 (from last night's close)
+1. **Finish the rollout plan** — the passed test makes it the next gate <!--e:1-->
+2. …
+
+### AI Suggested: More for tomorrow (from last night's close)
+1. …
 
 ## Sources
 - Read: Slack, Fathom, Gmail, Google Calendar, Claude sessions, vault notes, GitHub, task board
