@@ -310,12 +310,9 @@ builder's.
 
 - **`SWEEP_DAY` is closed:** close-day already wrote its coaching, or is still
   writing it (a `coaching_step:` key). Leave it.
-- **Not closed:** write two to four short bullets about the day, from what the
-  builder marked in the Command Center and what they did across meetings,
-  Slack and Claude threads: one thing that went well and why it matters, one
-  pattern worth noticing, and the one focus for the next day. If Step 4 wrote
-  estimates, add: "I estimated progress on <N> tasks from what I could see
-  (light blue). Click a level to set your own when you close the day." Put the
+- **Not closed:** write at most 4 short bullets of coaching (3 is better), from
+  what the builder marked in the Command Center and what they did across
+  meetings, Slack and Claude threads. Put the
   bullets in `SWEEP_DAY`'s note under `## Coaching` (create it as its own `##`
   section before `## Morning Check-in`), at the top of the section after
   `<!-- from: last night's sweep -->` (the afternoon run: `<!-- from: this
@@ -327,6 +324,21 @@ builder's.
   `## Coaching for the morning` in the sweep file. Open-day copies them.
 
 Plain words, one idea per bullet, nothing private about another person.
+
+**Every coaching bullet is advice** (the note's, the morning's, and the
+afternoon sweep's): a pattern in how they worked or chose, and what to do about
+it. Never a recap of what happened, what was sent or what is waiting: that
+belongs in the Closing Note and the Work Log. Test each bullet: would a good
+manager say this, or is it a status line? Cut the status lines, even if that
+leaves one bullet. At most 4 bullets in each place, and 3 is better. This rule
+is for coaching bullets only: Step 5b's EXTRA STUFF YOU GOT DONE items are a
+list of what they did, and stay as they are.
+- Bad: "Royce now has both answers; nobody is waiting on you tonight."
+- Good: "Everything you closed today was toolkit upkeep, none of it revenue
+  work. Give tomorrow's best hours to the revenue piece."
+
+Step 4's estimates get no line here: the Command Center's own legend says
+light blue is Claude's estimate.
 
 ### Step 5b: Extra stuff you got done (unclosed days only)
 
