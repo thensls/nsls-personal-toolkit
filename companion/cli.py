@@ -71,7 +71,8 @@ def _pid_is_companion(pid: int) -> bool:
             cmd = ["powershell", "-NoProfile", "-NonInteractive", "-Command",
                    f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}').CommandLine"]
         else:
-            cmd = ["ps", "-p", str(int(pid)), "-o", "command="]
+            # -ww: never cut the command line to a terminal or COLUMNS width.
+            cmd = ["ps", "-ww", "-p", str(int(pid)), "-o", "command="]
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.SubprocessError, ValueError):
         return False
