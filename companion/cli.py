@@ -5,6 +5,7 @@ import os
 import shutil
 import signal
 import socket
+import subprocess
 import sys
 import time
 import webbrowser
@@ -52,6 +53,30 @@ def _code_fingerprint(root: Path = _COMPANION_DIR) -> str:
     except OSError:
         return ""
     return h.hexdigest()[:16]
+
+
+_COMPANION_MARKS = ("toolkit-companion", "companion.cli", "companion/cli.py", "companion\\cli.py")
+
+
+def _pid_is_companion(pid: int) -> bool:
+    """True only when ``pid``'s command line shows it is a companion server.
+
+    A pidfile can outlive its server, and the OS can hand that number to some
+    other program while a different process answers on the port. Before
+    stopping a pid for running old code, read what it actually is. Anything
+    that can't be read counts as "not ours": the caller leaves it alone.
+    """
+    try:
+        if sys.platform == "win32":
+            cmd = ["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                   f"(Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}').CommandLine"]
+        else:
+            cmd = ["ps", "-p", str(int(pid)), "-o", "command="]
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return False
+    line = out.strip().lower()
+    return any(mark in line for mark in _COMPANION_MARKS)
 
 
 def _pid_alive(pid: int) -> bool:
@@ -345,9 +370,10 @@ def status(test_mode):
     # report Not running, so every caller's existing branch starts a fresh one.
     # Pidfiles from before this check have no 3rd line: those servers are
     # older by definition. An unreadable fingerprint leaves the server alone.
+    # So does a pid that isn't a companion (a stale pidfile whose number was reused).
     running_fp = lines[2].strip() if len(lines) > 2 else ""
     current_fp = _code_fingerprint()
-    if current_fp and running_fp != current_fp:
+    if current_fp and running_fp != current_fp and _pid_is_companion(pid):
         try:
             os.kill(pid, signal.SIGTERM)
         except OSError:

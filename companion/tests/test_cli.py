@@ -67,8 +67,9 @@ def test_status_reaps_after_grace_window(tmp_path, monkeypatch):
 
 # --- a companion started from older code is replaced, not reused -------------
 
-def _status_against_listening_server(tmp_path, monkeypatch, fingerprint_line):
+def _status_against_listening_server(tmp_path, monkeypatch, fingerprint_line, is_companion=True):
     """Run `status` against a live pid whose port answers; return (result, terminated, pidfile)."""
+    monkeypatch.setattr(cli, "_pid_is_companion", lambda pid: is_companion)
     listener = socket.socket()
     listener.bind(("127.0.0.1", 0))
     listener.listen(1)
@@ -120,6 +121,34 @@ def test_status_keeps_server_running_current_code(tmp_path, monkeypatch):
     assert result.exit_code == 0
     assert terminated == []
     assert pidfile.exists()
+
+
+def test_status_never_stops_a_pid_that_is_not_a_companion(tmp_path, monkeypatch):
+    """A stale pidfile's number can be reused by an unrelated program."""
+    result, terminated, pidfile = _status_against_listening_server(
+        tmp_path, monkeypatch, "0000000000000000", is_companion=False)
+    assert terminated == []
+    assert pidfile.exists()
+    assert "Running" in result.output
+
+
+def test_pid_is_companion_reads_the_command_line(monkeypatch):
+    class Done:
+        def __init__(self, stdout):
+            self.stdout = stdout
+
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: Done("/x/python /y/.venv/bin/toolkit-companion serve\n"))
+    assert cli._pid_is_companion(123)
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: Done("/Applications/Other Companion.app/Contents/MacOS/Other\n"))
+    assert not cli._pid_is_companion(123)
+    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: Done(""))
+    assert not cli._pid_is_companion(123)
+
+    def boom(*a, **k):
+        raise OSError("no ps")
+
+    monkeypatch.setattr(cli.subprocess, "run", boom)
+    assert not cli._pid_is_companion(123)
 
 
 def test_status_leaves_server_alone_when_code_unreadable(tmp_path, monkeypatch):
