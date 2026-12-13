@@ -330,7 +330,9 @@ afternoon sweep's): a pattern in how they worked or chose, and what to do about
 it. Never a recap of what happened, what was sent or what is waiting: that
 belongs in the Closing Note and the Work Log. Test each bullet: would a good
 manager say this, or is it a status line? Cut the status lines, even if that
-leaves one bullet. At most 4 bullets in each place, and 3 is better.
+leaves one bullet. At most 4 bullets in each place, and 3 is better. This rule
+is for coaching bullets only: Step 5b's EXTRA STUFF YOU GOT DONE items are a
+list of what they did, and stay as they are.
 - Bad: "Royce now has both answers; nobody is waiting on you tonight."
 - Good: "Everything you closed today was toolkit upkeep, none of it revenue
   work. Give tomorrow's best hours to the revenue piece."

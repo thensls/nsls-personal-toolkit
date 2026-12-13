@@ -201,7 +201,11 @@ Step 3.5 (the habit log) to it, read only from the sweep's `swept_through`
 coaching now." **The bar moves at once:** pass 2's FIRST action for a day
 closed by the page (or on "finish my coaching"), before it reads this skill any
 further or any source, is the one-line edit `coaching_step: queued` →
-`coaching_step: reading`. Otherwise the page sits on "queued" for minutes. A page close with no listener attached sets no `coaching_step`;
+`coaching_step: reading`. Otherwise the page sits on "queued" for minutes. If
+the note has no `coaching_step` (a page close with no listener), add
+`coaching_step: reading` and `coaching_since: "<local ISO time, now>"` in that
+same first edit. If the key already says `reading` or `writing` (an earlier
+pass 2 died), set it back to `reading` and `coaching_since` to now. A page close with no listener attached sets no `coaching_step`;
 "finish my coaching" then also takes the most recent day closed this way whose
 `## Coaching` has no `<!-- from: tonight's close -->` block.
 
@@ -316,7 +320,8 @@ usually already done the heavy reading. Look for
   `<!-- from: last night's sweep -->`. Check only what changed since
   `swept_through`, then write tonight's coaching in their place (label
   `<!-- from: tonight's close -->`), keeping what still holds and still passes
-  Step 3's coaching rule (advice, never status; at most 4 bullets).
+  Step 3's coaching rule (advice, never status; at most 4 bullets). That rule
+  is for the bullets under `COACHING` only, never the EXTRA STUFF list.
 - **Start Lauren's list from the sweep's.** Its `## Extra stuff you got done`
   is already in the note; Step 1j adds only what happened after `swept_through`
   (see there).
@@ -1703,8 +1708,9 @@ Replace an earlier `last night's close` block; keep any other labelled block
 (open-day's `this morning`, a sweep's). Re-read tomorrow's note right before the
 edit and change only that section, because open-day may be working on it. Skip
 this if tomorrow is already `status: closed`, or if tonight wrote no coaching.
-The copied bullets follow Step 3's coaching rule: advice only, never a status
-line, and at most 4 bullets (3 is better).
+The copied coaching bullets follow Step 3's coaching rule: advice only, never a
+status line, and at most 4 bullets (3 is better). The EXTRA STUFF items are
+copied unchanged: that rule never applies to them.
 Then remove `coaching_step` and `coaching_since` from tonight's note.
 
 ### Step 9: Confirm
