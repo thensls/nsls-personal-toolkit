@@ -210,7 +210,9 @@ builder worked).
 - **Fresh sweep: start from it.** Its `## Suggestions for …`, `## Likely
   already done` and `## Possibly moot` lines are this morning's candidate pool,
   already checked one by one; copy them as written (citations and `<!--e:X-->`
-  included) into the matching `### AI Suggested: …` sections in Step 6. Then run
+  included) into the matching `### AI Suggested: …` sections in Step 6. Copy
+  its `## Waiting on others` lines too, into `### AI Suggested: Waiting on
+  others`, keeping who and since when. Then run
   Step 2n **over the window since the sweep only** (its `swept_through` minus
   15 minutes, to now): what the builder finished, what was asked of them, and
   every line under `## Re-check in the morning`. **Claude sessions (source 7)
@@ -650,7 +652,7 @@ slack_search_public_and_private(
 
 Lines reading `100% DONE`, `shipped`, `merged`, or sitting under a `WINS` heading are completions. **A project that has silently dropped out of the quicknote is a different signal** — usually killed or deprioritized, not finished. Flag it as "no longer appearing"; never record it as an achievement.
 
-**3. Slack — what the builder sent, and what's waiting on them.** Search the builder's own messages in the window (`from:<@$SLACK_USER_ID> after:YYYY-MM-DD`), then each candidate's key words with the person's name. A sent message that does the thing ("comments attached", "here's the answer on the repos") makes it **done**. Also search `to:<@$SLACK_USER_ID>` and read the DMs that come up: where someone else's message is last and asks for something, that is a **new candidate**. An automated message never is: a bot's reminder or auto follow-up (a check-in bot asking again for something the builder already posted) is not an ask from a person, so leave it off the list. Any candidate that involves setting up a meeting gets a Slack search for the scheduling thread, every time. This reuses Step 2h's queries; widen them to the window here.
+**3. Slack — what the builder sent, and what's waiting on them.** Search the builder's own messages in the window (`from:<@$SLACK_USER_ID> after:YYYY-MM-DD`), then each candidate's key words with the person's name. A sent message that does the thing ("comments attached", "here's the answer on the repos") makes it **done**. Also search `to:<@$SLACK_USER_ID>` and read the DMs that come up: where someone else's message is last and asks for something, that is a **new candidate**. An automated message is not one on its own: leave off a bot's reminder or auto follow-up when the sources show the thing is already done (a check-in bot asking again for something the builder already posted), or when no named person is asking. Keep a bot message that relays a person's request, and a reminder for work that is still open. Any candidate that involves setting up a meeting gets a Slack search for the scheduling thread, every time. This reuses Step 2h's queries; widen them to the window here.
 
 **4. Meetings since the window start (Fathom, or whatever records the builder's meetings).** List the builder's meetings in the window and read each summary and its action items. A decision that removes a candidate's reason to exist ("we'll find a path that doesn't need a dedicated Mac") makes it **possibly moot**. An action item assigned to the builder is a **new candidate**, cited to the meeting. If nobody recorded a meeting that's on the calendar, say so; don't guess what was decided.
 
