@@ -8,6 +8,7 @@ Each release has a per-file detail page describing the change, its cost to adopt
 
 ---
 
+- **2026-12-14** — [Open-day stops suggesting things you finished after the sweep](2026-12-14-open-day-since-sweep.md) — 0 min. It always checks your Claude sessions since the sweep, ignores bot follow-ups, doesn't turn calendar reminders or ticked items into new tasks, and keeps what you're waiting on in its own list.
 - **2026-12-13** — [Coaching is advice now, and a day closed from the page gets checked](2026-12-13-coaching-is-advice.md) — 0 min. Coaching is 3 or 4 bullets of advice, never a status recap; after a one-click close Claude corrects a stale closing note and tomorrow's list; the coaching bar moves straight away.
 - **2026-12-10** — [Coaching still arrives when Claude can't start a helper](2026-12-10-coaching-fallback.md) — 0 min. If close-day can't start its background helper for the coaching, it writes the coaching itself instead of leaving the bar to say "Didn't finish".
 - **2026-12-10** — [With the afternoon sweep on, I'm done closes your day in a second](2026-12-10-close-in-a-second.md) — 0 min. The sweep prepares your closing note and tomorrow's suggestions, so the click closes the day at once with Open tomorrow ready; the coaching follows.

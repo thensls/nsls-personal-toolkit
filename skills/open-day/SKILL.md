@@ -213,7 +213,10 @@ builder worked).
   included) into the matching `### AI Suggested: …` sections in Step 6. Then run
   Step 2n **over the window since the sweep only** (its `swept_through` minus
   15 minutes, to now): what the builder finished, what was asked of them, and
-  every line under `## Re-check in the morning`. Re-check a sweep candidate
+  every line under `## Re-check in the morning`. **Claude sessions (source 7)
+  are part of that window and are never skipped:** work finished after the
+  sweep usually shows up there first, before anything is ticked or posted.
+  Re-check a sweep candidate
   again only when something in that window mentions it. The 15-minute overlap
   means you'll see some of what the sweep saw: match items by their task text
   (ignoring the citation), never list one twice, and let the newer evidence
@@ -647,7 +650,7 @@ slack_search_public_and_private(
 
 Lines reading `100% DONE`, `shipped`, `merged`, or sitting under a `WINS` heading are completions. **A project that has silently dropped out of the quicknote is a different signal** — usually killed or deprioritized, not finished. Flag it as "no longer appearing"; never record it as an achievement.
 
-**3. Slack — what the builder sent, and what's waiting on them.** Search the builder's own messages in the window (`from:<@$SLACK_USER_ID> after:YYYY-MM-DD`), then each candidate's key words with the person's name. A sent message that does the thing ("comments attached", "here's the answer on the repos") makes it **done**. Also search `to:<@$SLACK_USER_ID>` and read the DMs that come up: where someone else's message is last and asks for something, that is a **new candidate**. Any candidate that involves setting up a meeting gets a Slack search for the scheduling thread, every time. This reuses Step 2h's queries; widen them to the window here.
+**3. Slack — what the builder sent, and what's waiting on them.** Search the builder's own messages in the window (`from:<@$SLACK_USER_ID> after:YYYY-MM-DD`), then each candidate's key words with the person's name. A sent message that does the thing ("comments attached", "here's the answer on the repos") makes it **done**. Also search `to:<@$SLACK_USER_ID>` and read the DMs that come up: where someone else's message is last and asks for something, that is a **new candidate**. An automated message never is: a bot's reminder or auto follow-up (a check-in bot asking again for something the builder already posted) is not an ask from a person, so leave it off the list. Any candidate that involves setting up a meeting gets a Slack search for the scheduling thread, every time. This reuses Step 2h's queries; widen them to the window here.
 
 **4. Meetings since the window start (Fathom, or whatever records the builder's meetings).** List the builder's meetings in the window and read each summary and its action items. A decision that removes a candidate's reason to exist ("we'll find a path that doesn't need a dedicated Mac") makes it **possibly moot**. An action item assigned to the builder is a **new candidate**, cited to the meeting. If nobody recorded a meeting that's on the calendar, say so; don't guess what was decided.
 
@@ -657,11 +660,14 @@ Lines reading `100% DONE`, `shipped`, `merged`, or sitting under a `WINS` headin
 
 **7. Claude Code and Cowork sessions since the window start.** Use the session list and transcript search when this surface has them (in the desktop app: the session-management tools; otherwise the builder's `~/.claude/projects/*/` transcripts, searched by key word, never read whole). Sessions show where work got to, but they are full of plans and abandoned attempts written in completion language. So a session can only make an item **in progress**, with where it stopped, unless you can confirm it with a primary source: a merged PR, a commit, a deployed page, or a sent message quoted in the session. Then it is done, cited to that source.
 
-**Three misses this step must not repeat:**
+**Misses this step must not repeat** (they apply to every candidate, including ones copied from a sweep or from close-day):
 
 - **The builder's own words anywhere count as their word.** "I've recorded the video" in a Claude thread, or a channel post with the video attached, makes the item done, cited to that message. When a Claude thread matches, read its latest messages, not just the matching line.
 - **The builder's own files count.** For "add X to the list for my manager", look for the list (a meeting-prep note in the vault, an agenda in a Google Doc) changed in the window: if X is on it, it's done. A thread where Claude or a colleague confirms it was added counts too; a bare request to add it does not.
 - **Never hand the builder a checking job.** "Check that Sam confirmed the merge" is yours to check, with the sources above, before the list goes up. Confirmed: done, cited. Not yet: rewrite it as the action that follows ("Nudge Sam: the merge link expires 6 PM today"). Keep any deadline in the text.
+- **A calendar reminder is not a to-do.** A reminder the builder set for something going out ("Power-Up post, 10 AM") often means the prep is finished. Look for it in the sources above first, and seed a task only for what is still open.
+- **No follow-on to a ticked item.** The builder ticked "skim the recap": don't seed "watch the recording". A suggestion that only extends finished work is dropped unless someone asked for it.
+- **Waiting on someone else is not a top pick.** When the builder's next move depends on someone else delivering first, it isn't work for today. Seed it under `### AI Suggested: Waiting on others`, with who and since when, and keep that section every morning.
 
 **Check each candidate on its own.** Search for its key words and the people in it; a single "messages I sent since Monday" search is not a check of thirty candidates.
 
