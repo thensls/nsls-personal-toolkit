@@ -994,10 +994,23 @@ printf '%s\n' "<task 1>" "<task 2>" … \
   toolkit, wherever it's installed) and the builder's optional
   `$OBSIDIAN_VAULT_PATH/10-strategy/my-lop-map.md` ("task pattern → goal"
   lines; template in `templates/my-lop-map.md.template`).
-- `"status": "off"`: print its `message` as one line in the check-in, right
-  under the Top 3, and show no tags anywhere. That happens when lops.md is
-  missing, has no "Last synced" date, or is more than 30 days old.
-- `"status": "on"`: after each task that has `serves` entries, append each
+- `"status": "off"` (lops.md not found at all): print its `message` as one
+  line in the check-in, right under the Top 3, and show no tags anywhere.
+- `"status": "stale"` (lops.md has no "Last synced" date, or is more than 30
+  days old): **fix it first**, then tag. Refresh it once; the env file is
+  sourced so the key never appears in the command (CLAUDE.md secrets rule):
+
+  ```bash
+  set -a; source ~/.claude/local-plugins/nsls-personal-toolkit/.env; set +a
+  python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/lop_tags.py --refresh
+  ```
+
+  It runs the builder toolkit's own sync into a private cache and never edits
+  the builder toolkit's folder. Print its one-line result, then run the
+  tagging command again (the freshest copy wins). If the refresh failed, or
+  the list is still stale, tags stay on: print the `message` as one line
+  under the Top 3; health taken from lops.md then reads "as of <date>".
+- `"status": "on"` (or still `"stale"`): after each task that has `serves` entries, append each
   entry's `label`, e.g. `— serves → Maintain the Builder Guardrails (my goal,
   due 31 Dec)`. Print any `warnings` (a map line naming an unknown goal) as
   one line each after the Top 3. If no task got a tag and there's no map
@@ -1270,9 +1283,10 @@ hrv_ms: 61
 ### Priorities served
 - [task text] — serves → [priority or goal] ([health, or "my goal, due D Mon"])
 
-<!-- Only when lop_tags.py was "on" and tagged at least one task: one line per
-     tagged task, labels exactly as the script returned them. When it was
-     "off", write its one-line message here instead. Omit the section when
+<!-- Only when lop_tags.py tagged at least one task: one line per tagged
+     task, labels exactly as the script returned them, after its one-line
+     stale message if there was one. When it was "off", write its one-line
+     message here instead. Omit the section when
      there's nothing to say. Never put tags into the task lines above: the
      companion and the carry-over matching read that text. -->
 

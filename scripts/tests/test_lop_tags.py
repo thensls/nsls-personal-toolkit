@@ -43,26 +43,33 @@ class ParseLops(unittest.TestCase):
 
 class Freshness(unittest.TestCase):
     def test_missing(self):
-        on, msg = lt.freshness(None, date(2026, 12, 19))
-        self.assertFalse(on)
+        st, msg = lt.freshness(None, date(2026, 12, 19))
+        self.assertEqual(st, "off")
         self.assertIn("wasn't found", msg)
         self.assertEqual(msg.count("\n"), 0)
 
     def test_fresh_through_day_30(self):
         l = lt.parse_lops(LOPS)
-        self.assertTrue(lt.freshness(l, date(2026, 12, 19))[0])
-        self.assertTrue(lt.freshness(l, date(2026, 12, 23))[0])  # exactly 30 days
+        self.assertEqual(lt.freshness(l, date(2026, 12, 19)), ("on", ""))
+        self.assertEqual(lt.freshness(l, date(2026, 12, 23)), ("on", ""))  # exactly 30 days
 
     def test_stale_after_30_days(self):
-        on, msg = lt.freshness(lt.parse_lops(LOPS), date(2026, 12, 24))
-        self.assertFalse(on)
+        st, msg = lt.freshness(lt.parse_lops(LOPS), date(2026, 12, 24))
+        self.assertEqual(st, "stale")
         self.assertIn("2026-11-23", msg)
         self.assertIn("31 days", msg)
 
-    def test_no_date_is_off(self):
-        on, msg = lt.freshness(lt.parse_lops(LOPS.replace("_Last synced: 2026-11-23_", "")), date(2026, 12, 1))
-        self.assertFalse(on)
+    def test_no_date_is_stale(self):
+        st, msg = lt.freshness(lt.parse_lops(LOPS.replace("_Last synced: 2026-11-23_", "")), date(2026, 12, 1))
+        self.assertEqual(st, "stale")
         self.assertIn("Last synced", msg)
+
+    def test_stale_marks_lops_health_as_of_but_not_personal_goals(self):
+        t = lt.Tagger(lt.parse_lops(LOPS), lt.parse_map(MAP + "ltv → Increase LTV to $140\n"), stale=True)
+        self.assertEqual([x.label for x in t.tag("LTV model review")],
+                         ["serves → Increase LTV to $140 (At Risk, as of 23 Nov)"])
+        self.assertEqual([x.label for x in t.tag("Fix the guardrail hook")],
+                         ["serves → Maintain the Builder Guardrails (my goal, due 31 Dec)"])
 
 
 class NeverGuess(unittest.TestCase):
@@ -181,10 +188,48 @@ class Cli(unittest.TestCase):
         self.assertEqual(r["tags"][1]["serves"], [])
         json.dumps(r)
 
-    def test_run_off_when_stale_skips_every_tag(self):
+    def test_stale_keeps_tags_and_flags(self):
         r = lt.run(["Fix the guardrail hook"], date(2026, 12, 24), self.home, str(self.vault))
+        self.assertEqual(r["status"], "stale")
+        self.assertIn("stale", r["message"])
+        self.assertEqual(r["tags"][0]["serves"][0]["goal"], "Maintain the Builder Guardrails")
+
+    def test_missing_lops_is_off(self):
+        r = lt.run(["Fix the guardrail hook"], date(2026, 12, 19), Path(self.tmp.name) / "nobody", str(self.vault))
         self.assertEqual(r["status"], "off")
         self.assertEqual(r["tags"], [])
+
+    def test_refresh_needs_key(self):
+        import os
+        old = os.environ.pop("AIRTABLE_API_KEY", None)
+        try:
+            ok, msg = lt.refresh(self.home, None)
+        finally:
+            if old is not None:
+                os.environ["AIRTABLE_API_KEY"] = old
+        self.assertFalse(ok)
+        self.assertIn("AIRTABLE_API_KEY", msg)
+
+    def test_refresh_writes_cache_never_the_toolkit(self):
+        import os
+        toolkit = self.home / ".claude/local-plugins/nsls-builder-toolkit/_shared"
+        (toolkit / "scripts").mkdir(parents=True)
+        # Stand-in for sync_org_context.py: writes ../context/lops.md next to itself.
+        (toolkit / "scripts/sync_org_context.py").write_text(
+            "from pathlib import Path\n"
+            "d = Path(__file__).resolve().parent.parent / 'context'\n"
+            "d.mkdir(exist_ok=True)\n"
+            "(d / 'lops.md').write_text('# LOPs\\n_Last synced: 2026-12-21_\\n')\n")
+        before = (toolkit / "context/lops.md").read_text()
+        os.environ["AIRTABLE_API_KEY"] = "dummy-for-test"
+        try:
+            ok, msg = lt.refresh(self.home, lt.find_lops(self.home))
+        finally:
+            del os.environ["AIRTABLE_API_KEY"]
+        self.assertTrue(ok, msg)
+        self.assertIn("2026-12-21", msg)
+        self.assertEqual((toolkit / "context/lops.md").read_text(), before)
+        self.assertEqual(lt.find_lops(self.home).last_synced, date(2026, 12, 21))
 
     def test_freshest_copy_wins(self):
         synced = self.home / ".claude/plugins/synced/org_x/nsls-builder-toolkit/_shared/context"

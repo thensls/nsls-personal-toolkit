@@ -18,12 +18,18 @@ Two sources, and nothing else. This never guesses:
    "Team" or "Core Revenue" appear in ordinary task text all the time, so they
    are reachable only through the map.
 
-If lops.md is missing, carries no "Last synced" date, or was synced more than
-30 days ago, every tag is switched off and one line says why.
+If lops.md is missing, tags are off and one line says why. If it carries no
+"Last synced" date or was synced more than 30 days ago, tags stay on, one line
+flags the age, and every health taken from lops.md reads "as of <date>".
+``--refresh`` fixes a stale list: it runs the builder toolkit's own sync script
+(needs AIRTABLE_API_KEY in the environment) into a private cache,
+``~/.cache/nsls-personal-toolkit/lop-sync/context/lops.md``, so the builder
+toolkit's folder is never edited. The freshest copy found always wins.
 
 Usage:
     printf '%s\\n' "Fix the guardrail hook" | python3 lop_tags.py --json
-    python3 lop_tags.py --status            # one line: on/off and why
+    python3 lop_tags.py --status            # one line: on/stale/off and why
+    python3 lop_tags.py --refresh           # re-sync a stale list into the cache
 
 Standard library only; Python 3.8+.
 """
@@ -35,6 +41,8 @@ import glob
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -98,10 +106,15 @@ def parse_lops(text: str, path: Optional[Path] = None) -> Lops:
     return out
 
 
+def cache_dir(home: Path) -> Path:
+    return home / ".cache/nsls-personal-toolkit/lop-sync"
+
+
 def lops_candidates(home: Path) -> List[Path]:
-    """Every place a builder toolkit may keep its synced lops.md."""
+    """Every place a builder toolkit may keep its synced lops.md, plus our cache."""
     rel = "_shared/context/lops.md"
     paths = [
+        cache_dir(home) / "context/lops.md",
         home / ".claude/local-plugins/nsls-builder-toolkit" / rel,
         home / "nsls-skills/nsls-builder-toolkit" / rel,
     ]
@@ -132,24 +145,59 @@ def find_lops(home: Path, override: Optional[str] = None) -> Optional[Lops]:
     return best
 
 
-def freshness(lops: Optional[Lops], today: date) -> Tuple[bool, str]:
-    """(tags_on, one-line message). The message is empty when tags are on."""
+def freshness(lops: Optional[Lops], today: date) -> Tuple[str, str]:
+    """("on" | "stale" | "off", one-line message). The message is empty when on."""
     if lops is None:
-        return False, (
+        return "off", (
             "Priority tags off: lops.md (NSLS's priority list, from the builder "
             "toolkit) wasn't found on this computer."
         )
     if lops.last_synced is None:
-        return False, (
-            f"Priority tags off: {lops.path} has no \"Last synced\" date, so its age is unknown."
+        return "stale", (
+            f"Priority list is stale: {lops.path} has no \"Last synced\" date, "
+            "so the health shown may be out of date."
         )
     age = (today - lops.last_synced).days
     if age > MAX_AGE_DAYS:
-        return False, (
-            f"Priority tags off: NSLS's priority list was last synced "
-            f"{lops.last_synced.isoformat()} ({age} days ago; the limit is {MAX_AGE_DAYS})."
+        return "stale", (
+            f"Priority list is stale: last synced {lops.last_synced.isoformat()} "
+            f"({age} days ago), so health is shown as of then."
         )
-    return True, ""
+    return "on", ""
+
+
+def refresh(home: Path, lops: Optional[Lops]) -> Tuple[bool, str]:
+    """Re-sync lops.md into our cache with the builder toolkit's own script.
+
+    Never writes into the builder toolkit: the script writes next to itself
+    (``<script dir>/../context``), so it runs from a copy in the cache.
+    """
+    if not os.environ.get("AIRTABLE_API_KEY"):
+        return False, "Couldn't refresh the priority list: AIRTABLE_API_KEY isn't set."
+    scripts = []
+    if lops and lops.path:
+        scripts.append(lops.path.parent.parent / "scripts/sync_org_context.py")
+    scripts += [p.parent.parent / "scripts/sync_org_context.py" for p in lops_candidates(home)[1:]]
+    src = next((s for s in scripts if s.is_file()), None)
+    if src is None:
+        return False, "Couldn't refresh the priority list: the builder toolkit's sync script wasn't found."
+    work = cache_dir(home)
+    (work / "scripts").mkdir(parents=True, exist_ok=True)
+    (work / "context").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, work / "scripts/sync_org_context.py")
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(work / "scripts/sync_org_context.py"), "--lops"],
+            capture_output=True, text=True, timeout=120,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, f"Couldn't refresh the priority list: {exc.__class__.__name__}."
+    out = work / "context/lops.md"
+    if proc.returncode != 0 or not out.is_file():
+        tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
+        return False, f"Couldn't refresh the priority list: {tail[0][:200]}"
+    synced = parse_lops(out.read_text(encoding="utf-8")).last_synced
+    return True, f"Refreshed NSLS's priority list from Airtable (synced {synced})."
 
 
 # ---------------------------------------------------------- my-lop-map.md
@@ -273,8 +321,12 @@ class Tag:
 
 
 class Tagger:
-    def __init__(self, lops: Lops, lop_map: Optional[LopMap]):
+    def __init__(self, lops: Lops, lop_map: Optional[LopMap], stale: bool = False):
         self.lops = lops
+        self.health_suffix = ""
+        if stale:
+            self.health_suffix = (", as of " + short_date(lops.last_synced.isoformat())
+                                  if lops.last_synced else ", date unknown")
         self.map = lop_map
         self.by_name: Dict[str, Priority] = {}
         for p in lops.priorities:
@@ -303,7 +355,8 @@ class Tagger:
             return Tag(goal=g.name, detail=", ".join(bits), source="map")
         p = self.by_name.get(key)
         if p is not None:
-            return Tag(goal=p.name, detail=p.health or "health not set", source="map")
+            return Tag(goal=p.name, detail=(p.health or "health not set") + self.health_suffix,
+                       source="map")
         return None
 
     def tag(self, task: str) -> List[Tag]:
@@ -321,7 +374,8 @@ class Tagger:
                 continue
             if pattern_matches(p.name, task):
                 seen.add(key)
-                tags.append(Tag(goal=p.name, detail=p.health or "health not set", source="lops"))
+                tags.append(Tag(goal=p.name, detail=(p.health or "health not set") + self.health_suffix,
+                                source="lops"))
         return tags
 
 
@@ -331,9 +385,9 @@ class Tagger:
 def run(tasks: List[str], today: date, home: Path, vault: Optional[str],
         lops_override: Optional[str] = None, map_override: Optional[str] = None) -> dict:
     lops = find_lops(home, lops_override)
-    on, message = freshness(lops, today)
+    status, message = freshness(lops, today)
     result = {
-        "status": "on" if on else "off",
+        "status": status,
         "message": message,
         "lops_path": str(lops.path) if lops and lops.path else None,
         "last_synced": lops.last_synced.isoformat() if lops and lops.last_synced else None,
@@ -341,12 +395,12 @@ def run(tasks: List[str], today: date, home: Path, vault: Optional[str],
         "warnings": [],
         "tags": [],
     }
-    if not on:
+    if status == "off":
         return result
     mp = map_path(vault, map_override)
     lop_map = load_map(mp)
     result["map_path"] = str(mp) if lop_map else None
-    tagger = Tagger(lops, lop_map)
+    tagger = Tagger(lops, lop_map, stale=(status == "stale"))
     result["warnings"] = tagger.warnings
     for task in tasks:
         found = tagger.tag(task)
@@ -365,7 +419,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--map", help="path to my-lop-map.md (default: $OBSIDIAN_VAULT_PATH/10-strategy/)")
     ap.add_argument("--json", action="store_true", help="print JSON")
     ap.add_argument("--status", action="store_true", help="print only whether tags are on")
+    ap.add_argument("--refresh", action="store_true",
+                    help="re-sync lops.md from Airtable into the cache (needs AIRTABLE_API_KEY)")
     args = ap.parse_args(argv)
+
+    if args.refresh:
+        ok, msg = refresh(Path.home(), find_lops(Path.home(), args.lops or os.environ.get("LOPS_MD")))
+        print(msg)
+        return 0 if ok else 1
 
     today = datetime.strptime(args.today, "%Y-%m-%d").date() if args.today else date.today()
     tasks = [] if args.status else [l.strip() for l in sys.stdin.read().splitlines() if l.strip()]
@@ -379,9 +440,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(res["message"])
         return 0
     if args.status:
-        print(f"Priority tags on: lops.md synced {res['last_synced']}"
+        print(res["message"] if res["status"] == "stale" else
+              f"Priority tags on: lops.md synced {res['last_synced']}"
               + (f", map {res['map_path']}" if res["map_path"] else ", no my-lop-map.md"))
         return 0
+    if res["status"] == "stale":
+        print(res["message"])
     for w in res["warnings"]:
         print(f"warning: {w}", file=sys.stderr)
     for row in res["tags"]:
