@@ -1,0 +1,42 @@
+name: script-tests
+
+# Tests for the small helpers in scripts/ that skills call (priority tags,
+# Monday week chaining). Standard library only, so nothing to install.
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/script-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/script-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  script-tests:
+    name: scripts/tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run every test file; report all failures, not just the first
+        shell: bash
+        run: |
+          failed=()
+          for t in scripts/tests/test_*.py; do
+            echo "::group::$t"
+            python "$t" || failed+=("$t")
+            echo "::endgroup::"
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            printf 'FAILED: %s\n' "${failed[@]}"
+            exit 1
+          fi
+          echo "all test files passed"

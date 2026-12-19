@@ -917,6 +917,7 @@ The goal is to be the coaching equivalent of a good CFO review: "Here's what you
 ## Edge Cases
 
 - **No close-week from last week:** Generate without coaching patterns. Note: "No weekly review data from last week — coaching insights will improve as we build history."
+- **Run from `/open-day` on a Monday** (its Step 1.6, right after `/close-week`): plan the week as usual. Last week's note may be a sparse one (`sparse: true`): use what it has and skip the coaching patterns it can't support. When the plan is written, hand straight back to `/open-day`; don't end the turn.
 - **First time running:** Bootstrap from whatever daily notes exist. Set a baseline.
 - **Mid-week run:** If the builder runs this on Wednesday (re-planning), use Mon-Tue data as partial week and adjust.
 - **Builder pushes back on coaching:** That's fine. The observations are suggestions, not mandates. But the data is the data.

@@ -196,6 +196,36 @@ Two distinct states — do NOT conflate them:
 
 **If present:** Continue silently to Step 2.
 
+### Step 1.6: Monday — close last week and open this one first? (ask once)
+
+Runs after Step 1.5, so a Friday that was never closed is closed before the
+week is. Ask the script; never work out week numbers by hand:
+
+```bash
+python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/week_chain.py
+```
+
+- `SKIP …` (not Monday, last week's `02-weekly/` note already has
+  `status: closed`, or today's question was already answered): say nothing,
+  continue to Step 2. If the script is missing or errors, also continue
+  silently.
+- `ASK <last-week> <this-week>`: ask exactly this, once:
+
+  > Last week isn't closed. Close it and open this week first?
+
+  Record the answer straight away as `week_chain: yes` or `week_chain: no` in
+  today's daily-note frontmatter (create the note with just that frontmatter
+  if it doesn't exist yet; Step 6 keeps the key). That key is what stops a
+  second `/open-day` today from asking again; next Monday is a new note, so it
+  asks again then.
+
+  - **Yes:** run `/close-week` for `<last-week>`, then `/open-week` for
+    `<this-week>`, then carry on with this skill from Step 2. Each runs as
+    written in its own SKILL.md (its own confirm gates included). A week with
+    no daily notes doesn't stop the chain: close-week writes a short summary
+    marked sparse (its "No daily notes" edge case) and moves on.
+  - **No:** continue to Step 2. Don't mention it again today.
+
 ### Step 2: Collect data (run in parallel)
 
 **2.0 Start from last night's sweep, when there is one**
@@ -887,11 +917,12 @@ Notes never touch the vault — both return only distilled, sensitivity-screened
 *Populated only if Step 2h found anything. Outstanding asks and unverified commitments surface here so the day starts with the threads visible.*
 
 ### Morning Top 3 (fresh from Asana + calendar + carry-overs)
-1. [P1 — explain why it's #1]
+1. [P1 — explain why it's #1] — serves → [priority] ([health])
 2. [Next most important]
 3. [Third — balance strategic and tactical]
 
 *Based on: [N] overdue Asana tasks, [N] carry-overs from yesterday.*
+[Priority tags: only what `lop_tags.py` returned (see "Priority tags" below), or its one "Priority tags off" line]
 
 ### Overdue ([count])
 - [ ] [Task] (due [date]) — [project]
@@ -946,6 +977,35 @@ If NO AI suggestions were seeded, skip the "Last Night's AI Suggestions" section
 - Example: `"Get the open ops-lead offer settled — [[product-team-recruiting]] *(week rank: 5)*"`
 
 Ask the builder to confirm the project mapping if ambiguous rather than guessing silently.
+
+**Priority tags (which NSLS priority or personal goal each task serves).**
+Pipe every task line you're about to show (Top 3, AI Suggested, Overdue, Also
+on the plate: the task text only, without citations or `<!--e:X-->` markers)
+through the tagger, one per line, and use what it returns. **Never add, change
+or infer a tag yourself**: no tag means the script found no match, and that
+task shows no tag.
+
+```bash
+printf '%s\n' "<task 1>" "<task 2>" … \
+  | python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/lop_tags.py --json
+```
+
+- It reads NSLS's priority list (`_shared/context/lops.md` from the builder
+  toolkit, wherever it's installed) and the builder's optional
+  `$OBSIDIAN_VAULT_PATH/10-strategy/my-lop-map.md` ("task pattern → goal"
+  lines; template in `templates/my-lop-map.md.template`).
+- `"status": "off"`: print its `message` as one line in the check-in, right
+  under the Top 3, and show no tags anywhere. That happens when lops.md is
+  missing, has no "Last synced" date, or is more than 30 days old.
+- `"status": "on"`: after each task that has `serves` entries, append each
+  entry's `label`, e.g. `— serves → Maintain the Builder Guardrails (my goal,
+  due 31 Dec)`. Print any `warnings` (a map line naming an unknown goal) as
+  one line each after the Top 3. If no task got a tag and there's no map
+  file, add one line: "No priority tags today. Add `task pattern → goal` lines
+  to `10-strategy/my-lop-map.md` to tag your own work."
+- If the script is missing or errors, skip tags with one line saying so.
+
+Tags are a display, not a ranking input: don't reorder the Top 3 by them.
 
 **Vitality suggestions:** Base these on patterns. If close-day shows coding was 60%+ yesterday, suggest movement. If meetings were 50%+, suggest solo time. If no learning captures in recent days, suggest growth. Default to suggesting at least one movement activity.
 
@@ -1115,6 +1175,11 @@ gcal_create_event(
 Check if `01-daily/YYYY-MM-DD.md` already exists:
 - **Exists:** Update the Morning Check-in section, preserve everything else (especially close-day's AI suggestions in the header)
 - **Doesn't exist:** Create from template
+- **Holds only frontmatter** (Step 1.6 created it to record `week_chain`):
+  create from template, keeping every key already there.
+
+Never drop a `week_chain:` key from the frontmatter: it's what stops Step 1.6
+asking twice on the same Monday.
 
 Write to:
 ```
@@ -1201,6 +1266,15 @@ hrv_ms: 61
 3. [ ] [Priority #3 description] — [[project-slug]] *(week rank: N)*
 
 *Link the project and surface the week rank when a project home exists. Use `*(not in week's Top 5)*` for active projects outside the stack rank. Omit link/rank for pure people work or goals with no project home.*
+
+### Priorities served
+- [task text] — serves → [priority or goal] ([health, or "my goal, due D Mon"])
+
+<!-- Only when lop_tags.py was "on" and tagged at least one task: one line per
+     tagged task, labels exactly as the script returned them. When it was
+     "off", write its one-line message here instead. Omit the section when
+     there's nothing to say. Never put tags into the task lines above: the
+     companion and the carry-over matching read that text. -->
 
 ### Bonus
 

@@ -1,0 +1,30 @@
+# My LOP map
+
+<!--
+Open Day reads this file to tag tasks with the goal they serve:
+  "Fix the guardrail hook  — serves → Maintain the Builder Guardrails (my goal, due 31 Dec)"
+
+Save it as $OBSIDIAN_VAULT_PATH/10-strategy/my-lop-map.md. It is optional.
+
+## Goals: your own goals, one per line.
+  - <goal name> | due YYYY-MM-DD | health <On Track / At Risk / ...>
+  "due" and "health" are optional. Without a health, the tag says "my goal".
+
+## Map: one "task pattern → goal" per line ("->" works too).
+  - The pattern matches whole words, in any case; punctuation and hyphens
+    count as spaces, so "usage collector" also matches "usage-collector".
+  - End a pattern with * to match word endings: "install*" matches
+    "installs" and "installed".
+  - The goal is a name from ## Goals, or an NSLS priority spelled exactly as
+    in lops.md (e.g. "Increase LTV to $140").
+  - Several lines can point at the same goal. A task can serve several goals.
+  - Nothing is guessed: a task gets a tag only if one of these lines matches.
+-->
+
+## Goals
+
+- Example goal | due 2026-12-31
+
+## Map
+
+example pattern → Example goal
