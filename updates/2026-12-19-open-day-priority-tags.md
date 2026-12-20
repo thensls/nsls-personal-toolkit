@@ -25,8 +25,9 @@ a morning list said nothing about which goal each task moved.
   `scripts/lop_tags.py`, not by Claude's judgement.
 - **A stale list gets fixed, not ignored.** If lops.md is more than 30 days
   old, Open Day re-syncs it from Airtable into a private cache (with your
-  `AIRTABLE_API_KEY`; the builder toolkit's folder is never edited). If that
-  can't run, tags stay on, one line flags the age, and NSLS health reads
+  `AIRTABLE_API_KEY`; the builder toolkit's folder is never edited). A sync
+  that comes back empty is thrown away, and a failed one isn't retried for a
+  week. If it can't run, tags stay on, one line flags the age, and NSLS health reads
   "as of <date>". Only a missing lops.md switches tags off.
 - **Monday chaining.** On a Monday when last week isn't closed, Open Day asks
   once: "Last week isn't closed. Close it and open this week first?" Yes runs

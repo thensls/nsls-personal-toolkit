@@ -199,44 +199,85 @@ class Cli(unittest.TestCase):
         self.assertEqual(r["status"], "off")
         self.assertEqual(r["tags"], [])
 
-    def test_refresh_needs_key(self):
+    def _fake_sync(self, body):
+        toolkit = self.home / ".claude/local-plugins/nsls-builder-toolkit/_shared"
+        (toolkit / "scripts").mkdir(parents=True, exist_ok=True)
+        # Stand-in for sync_org_context.py: writes ../context/lops.md next to itself.
+        (toolkit / "scripts/sync_org_context.py").write_text(
+            "import os, sys\nfrom pathlib import Path\n"
+            "assert os.environ.get('AIRTABLE_API_KEY')\n"
+            "d = Path(__file__).resolve().parent.parent / 'context'\n"
+            "d.mkdir(exist_ok=True)\n" + body)
+        return toolkit
+
+    def _with_key(self, fn):
+        import os
+        old = os.environ.get("AIRTABLE_API_KEY")
+        os.environ["AIRTABLE_API_KEY"] = "dummy-for-test"
+        try:
+            return fn()
+        finally:
+            if old is None:
+                del os.environ["AIRTABLE_API_KEY"]
+            else:
+                os.environ["AIRTABLE_API_KEY"] = old
+
+    GOOD = "(d / 'lops.md').write_text('# LOPs\\n_Last synced: 2026-12-21_\\n\\n## L1: Team\\n**Owner**: A | **Health**: On Track\\n')\n"
+
+    def test_refresh_without_a_key_is_silent(self):
         import os
         old = os.environ.pop("AIRTABLE_API_KEY", None)
         try:
-            ok, msg = lt.refresh(self.home, None)
+            self.assertEqual(lt.refresh(self.home, None), (False, ""))
         finally:
             if old is not None:
                 os.environ["AIRTABLE_API_KEY"] = old
-        self.assertFalse(ok)
-        self.assertIn("AIRTABLE_API_KEY", msg)
+
+    def test_refresh_reads_the_key_from_the_toolkit_env_file(self):
+        import os
+        self._fake_sync(self.GOOD)
+        envf = self.home / lt.TOOLKIT_ENV
+        envf.parent.mkdir(parents=True, exist_ok=True)
+        envf.write_text("AIRTABLE_API_KEY=from-file\n")
+        old = os.environ.pop("AIRTABLE_API_KEY", None)
+        try:
+            ok, msg = lt.refresh(self.home, lt.find_lops(self.home), date(2026, 12, 24))
+        finally:
+            if old is not None:
+                os.environ["AIRTABLE_API_KEY"] = old
+        self.assertTrue(ok, msg)
+        self.assertNotIn("from-file", msg)
 
     def test_refresh_writes_cache_never_the_toolkit(self):
-        import os
-        toolkit = self.home / ".claude/local-plugins/nsls-builder-toolkit/_shared"
-        (toolkit / "scripts").mkdir(parents=True)
-        # Stand-in for sync_org_context.py: writes ../context/lops.md next to itself.
-        (toolkit / "scripts/sync_org_context.py").write_text(
-            "from pathlib import Path\n"
-            "d = Path(__file__).resolve().parent.parent / 'context'\n"
-            "d.mkdir(exist_ok=True)\n"
-            "(d / 'lops.md').write_text('# LOPs\\n_Last synced: 2026-12-21_\\n')\n")
+        toolkit = self._fake_sync(self.GOOD)
         before = (toolkit / "context/lops.md").read_text()
-        os.environ["AIRTABLE_API_KEY"] = "dummy-for-test"
-        try:
-            ok, msg = lt.refresh(self.home, lt.find_lops(self.home))
-        finally:
-            del os.environ["AIRTABLE_API_KEY"]
+        ok, msg = self._with_key(lambda: lt.refresh(self.home, lt.find_lops(self.home), date(2026, 12, 24)))
         self.assertTrue(ok, msg)
         self.assertIn("2026-12-21", msg)
         self.assertEqual((toolkit / "context/lops.md").read_text(), before)
         self.assertEqual(lt.find_lops(self.home).last_synced, date(2026, 12, 21))
         # A second refresh runs from the cached copy without crashing.
-        os.environ["AIRTABLE_API_KEY"] = "dummy-for-test"
-        try:
-            ok2, msg2 = lt.refresh(self.home, lt.find_lops(self.home))
-        finally:
-            del os.environ["AIRTABLE_API_KEY"]
+        ok2, msg2 = self._with_key(lambda: lt.refresh(self.home, lt.find_lops(self.home), date(2026, 12, 25)))
         self.assertTrue(ok2, msg2)
+
+    def test_empty_sync_is_thrown_away_and_the_old_list_kept(self):
+        self._fake_sync("(d / 'lops.md').write_text('# LOPs\\n_Last synced: 2026-12-24_\\n')\n")
+        ok, msg = self._with_key(lambda: lt.refresh(self.home, lt.find_lops(self.home), date(2026, 12, 24)))
+        self.assertFalse(ok)
+        self.assertIn("no priorities", msg)
+        found = lt.find_lops(self.home)
+        self.assertEqual(found.last_synced, SYNCED)       # still the real, older list
+        self.assertTrue(found.priorities)
+
+    def test_failed_refresh_cools_down_for_a_week(self):
+        self._fake_sync("sys.exit('HTTP Error 403: Forbidden')\n")
+        ok, msg = self._with_key(lambda: lt.refresh(self.home, lt.find_lops(self.home), date(2026, 12, 24)))
+        self.assertFalse(ok)
+        self.assertIn("403", msg)
+        again = self._with_key(lambda: lt.refresh(self.home, lt.find_lops(self.home), date(2026, 12, 26)))
+        self.assertEqual(again, (False, ""))               # quiet inside the week
+        later = self._with_key(lambda: lt.refresh(self.home, lt.find_lops(self.home), date(2027, 1, 2)))
+        self.assertIn("403", later[1])                     # tries again after it
 
     def test_freshest_copy_wins(self):
         synced = self.home / ".claude/plugins/synced/org_x/nsls-builder-toolkit/_shared/context"
@@ -264,6 +305,18 @@ class Cli(unittest.TestCase):
         self.assertEqual(r["status"], "on")
         self.assertIsNone(r["map_path"])
         self.assertEqual(r["tags"][0]["serves"], [])
+
+    def test_map_found_through_env_file_vault(self):
+        import os
+        envf = self.home / lt.TOOLKIT_ENV
+        envf.parent.mkdir(parents=True, exist_ok=True)
+        envf.write_text(f"FATHOM_API_KEY=x\nOBSIDIAN_VAULT_PATH={self.vault}\n")
+        old = os.environ.pop("OBSIDIAN_VAULT_PATH", None)
+        try:
+            self.assertEqual(lt.env_value("OBSIDIAN_VAULT_PATH", self.home), str(self.vault))
+        finally:
+            if old is not None:
+                os.environ["OBSIDIAN_VAULT_PATH"] = old
 
 
 class Encoding(unittest.TestCase):

@@ -200,11 +200,12 @@ Two distinct states — do NOT conflate them:
 
 ### Step 1.6: Monday — close last week and open this one first? (ask once)
 
-Runs after Step 1.5, so a Friday that was never closed is closed before the
-week is. Ask the script; never work out week numbers by hand:
+Runs after Step 1.5. Ask the script; never work out week numbers by hand
+(pass the vault like every other command here, so `-t` reads the test vault):
 
 ```bash
-python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/week_chain.py
+OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" python3 \
+  ~/.claude/local-plugins/nsls-personal-toolkit/scripts/week_chain.py
 ```
 
 - `SKIP …` (not Monday, last week's `02-weekly/` note already has
@@ -215,11 +216,9 @@ python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/week_chain.py
 
   > Last week isn't closed. Close it and open this week first?
 
-  Record the answer straight away as `week_chain: yes` or `week_chain: no` in
-  today's daily-note frontmatter (create the note with just that frontmatter
-  if it doesn't exist yet; Step 6 keeps the key). That key is what stops a
-  second `/open-day` today from asking again; next Monday is a new note, so it
-  asks again then.
+  **Never create or touch today's daily note here**: a note that exists
+  before Step 6 writes it reads as an opened day (to the companion, and to
+  tomorrow's Step 1.5).
 
   - **Yes:** run `/close-week` for `<last-week>`, then `/open-week` for
     `<this-week>` (skip open-week when the last word is `planned`: this
@@ -228,7 +227,17 @@ python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/week_chain.py
     written in its own SKILL.md (its own confirm gates included). A week with
     no daily notes doesn't stop the chain: close-week writes a short summary
     marked sparse (its "No daily notes" edge case) and moves on.
-  - **No:** continue to Step 2. Don't mention it again today.
+    A "yes" isn't recorded anywhere: when the chain finishes, last week is
+    closed and the script stops asking; if it was interrupted, the next
+    `/open-day` asks again, which is right.
+  - **No:** record it, then continue to Step 2 and don't mention it again
+    today. A second `/open-day` today then gets `SKIP asked-today`; next
+    Monday asks again.
+
+    ```bash
+    OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" python3 \
+      ~/.claude/local-plugins/nsls-personal-toolkit/scripts/week_chain.py --declined
+    ```
 
 ### Step 2: Collect data (run in parallel)
 
@@ -990,7 +999,8 @@ or infer a tag yourself**: no tag means the script found no match, and that
 task shows no tag.
 
 ```bash
-python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/lop_tags.py --json <<'LOP_TASKS_END'
+OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" python3 \
+  ~/.claude/local-plugins/nsls-personal-toolkit/scripts/lop_tags.py --json <<'LOP_TASKS_END'
 <task 1>
 <task 2>
 LOP_TASKS_END
@@ -1009,19 +1019,20 @@ task whose text is exactly `LOP_TASKS_END`.
 - `"status": "off"` (lops.md not found at all): print its `message` as one
   line in the check-in, right under the Top 3, and show no tags anywhere.
 - `"status": "stale"` (lops.md has no "Last synced" date, or is more than 30
-  days old): **fix it first**, then tag. Refresh it once; the env file is
-  sourced so the key never appears in the command (CLAUDE.md secrets rule):
+  days old): **fix it first**, then tag. Refresh it once. The script reads
+  the Airtable key itself, so no key and no `.env` appears in the command:
 
   ```bash
-  set -a; source ~/.claude/local-plugins/nsls-personal-toolkit/.env; set +a
   python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/lop_tags.py --refresh
   ```
 
   It runs the builder toolkit's own sync into a private cache and never edits
-  the builder toolkit's folder. Print its one-line result, then run the
-  tagging command again (the freshest copy wins). If the refresh failed, or
-  the list is still stale, tags stay on: print the `message` as one line
-  under the Top 3; health taken from lops.md then reads "as of <date>".
+  the builder toolkit's folder. If it prints a line, show it; if it prints
+  nothing (no Airtable key, or a refresh already failed this week), say
+  nothing about the refresh. Then run the tagging command again (the
+  freshest copy wins). If the list is still stale, tags stay on: print the
+  `message` as one line under the Top 3; health taken from lops.md then
+  reads "as of <date>".
 - `"status": "on"` (or still `"stale"`): after each task that has `serves` entries, append each
   entry's `label`, e.g. `— serves → Maintain the Builder Guardrails (my goal,
   due 31 Dec)`. Print any `warnings` (a map line naming an unknown goal) as
@@ -1200,12 +1211,6 @@ gcal_create_event(
 Check if `01-daily/YYYY-MM-DD.md` already exists:
 - **Exists:** Update the Morning Check-in section, preserve everything else (especially close-day's AI suggestions in the header)
 - **Doesn't exist:** Create from template
-- **Holds only frontmatter** (Step 1.6 created it to record `week_chain`):
-  create from template, keeping every key already there.
-
-Never drop a `week_chain:` key from the frontmatter: it's what stops Step 1.6
-asking twice on the same Monday.
-
 Write to:
 ```
 $OBSIDIAN_VAULT_PATH/01-daily/YYYY-MM-DD.md

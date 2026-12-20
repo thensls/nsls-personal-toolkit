@@ -43,13 +43,30 @@ class WeekChain(unittest.TestCase):
         self.weekly("2026-W51", "closed")
         self.assertEqual(wc.decide(MONDAY, self.vault), "SKIP last-week-closed")
 
-    def test_asked_once_per_monday(self):
-        (self.vault / "01-daily" / "2026-12-21.md").write_text("---\nstatus: planning\nweek_chain: no\n---\n")
+    def test_no_is_remembered_for_the_day_only(self):
+        self.assertEqual(wc.main(["--declined", "--today", "2026-12-21", "--vault", str(self.vault)]), 0)
         self.assertEqual(wc.decide(MONDAY, self.vault), "SKIP asked-today")
-
-    def test_no_carries_to_next_monday(self):
-        (self.vault / "01-daily" / "2026-12-21.md").write_text("---\nweek_chain: no\n---\n")
         self.assertEqual(wc.decide(date(2026, 12, 28), self.vault), "ASK 2026-W52 2026-W53 plan")
+
+    def test_declining_never_creates_todays_daily_note(self):
+        wc.main(["--declined", "--today", "2026-12-21", "--vault", str(self.vault)])
+        self.assertEqual(list((self.vault / "01-daily").iterdir()), [])
+
+    def test_vault_falls_back_to_the_toolkit_env_file(self):
+        import os
+        home = Path(self.tmp.name) / "home"
+        envf = home / wc.TOOLKIT_ENV
+        envf.parent.mkdir(parents=True)
+        envf.write_text('AIRTABLE_API_KEY=secret\nOBSIDIAN_VAULT_PATH="/some/vault"\n')
+        old = os.environ.pop("OBSIDIAN_VAULT_PATH", None)
+        try:
+            self.assertEqual(wc.env_value("OBSIDIAN_VAULT_PATH", home), "/some/vault")
+            os.environ["OBSIDIAN_VAULT_PATH"] = "/from/env"
+            self.assertEqual(wc.env_value("OBSIDIAN_VAULT_PATH", home), "/from/env")
+        finally:
+            os.environ.pop("OBSIDIAN_VAULT_PATH", None)
+            if old is not None:
+                os.environ["OBSIDIAN_VAULT_PATH"] = old
 
     def test_year_boundary(self):
         self.assertEqual(wc.decide(date(2027, 1, 4), self.vault), "ASK 2026-W53 2027-W01 plan")

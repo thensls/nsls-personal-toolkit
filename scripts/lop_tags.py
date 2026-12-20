@@ -22,9 +22,13 @@ If lops.md is missing, tags are off and one line says why. If it carries no
 "Last synced" date or was synced more than 30 days ago, tags stay on, one line
 flags the age, and every health taken from lops.md reads "as of <date>".
 ``--refresh`` fixes a stale list: it runs the builder toolkit's own sync script
-(needs AIRTABLE_API_KEY in the environment) into a private cache,
-``~/.cache/nsls-personal-toolkit/lop-sync/context/lops.md``, so the builder
-toolkit's folder is never edited. The freshest copy found always wins.
+(needs AIRTABLE_API_KEY, from the environment or the toolkit's .env) into a
+private cache, ``~/.cache/nsls-personal-toolkit/lop-sync/context/lops.md``, so
+the builder toolkit's folder is never edited. The freshest copy found always
+wins. It prints nothing when it can't even try (no key, no sync script) or
+when a try failed in the last 7 days, so a builder without Airtable access
+isn't told so every morning. A sync that comes back with no priorities is
+thrown away and the previous copy kept.
 
 Usage:
     printf '%s\\n' "Fix the guardrail hook" | python3 lop_tags.py --json
@@ -51,6 +55,7 @@ from typing import Dict, List, Optional, Tuple
 
 MAX_AGE_DAYS = 30
 MIN_DIRECT_WORDS = 4
+REFRESH_COOLDOWN_DAYS = 7
 
 ARROW_RE = re.compile(r"\s*(?:→|->)\s*")
 HEADING_RE = re.compile(r"^(#{2,3})\s+(L\d+)\s*:\s*(.+?)\s*$")
@@ -61,6 +66,29 @@ FIELD_RE = re.compile(r"\*\*(\w[\w ]*)\*\*\s*:\s*([^|]+)")
 def norm(text: str) -> str:
     """Lowercase, every run of non-alphanumerics becomes one space."""
     return " ".join(re.sub(r"[^0-9a-z]+", " ", text.lower()).split())
+
+
+TOOLKIT_ENV = ".claude/local-plugins/nsls-personal-toolkit/.env"
+
+
+def env_value(name: str, home: Optional[Path] = None) -> str:
+    """One setting: the environment first, else that single key from the
+    toolkit's .env. A fresh shell (how skills run commands) usually has
+    neither exported. Only the named key is read; nothing is printed."""
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
+    try:
+        text = ((home or Path.home()) / TOOLKIT_ENV).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[7:].lstrip()
+        if line.startswith(name + "="):
+            return line.split("=", 1)[1].strip().strip("'\"")
+    return ""
 
 
 # ---------------------------------------------------------------- lops.md
@@ -166,40 +194,65 @@ def freshness(lops: Optional[Lops], today: date) -> Tuple[str, str]:
     return "on", ""
 
 
-def refresh(home: Path, lops: Optional[Lops]) -> Tuple[bool, str]:
+def refresh(home: Path, lops: Optional[Lops], today: Optional[date] = None) -> Tuple[bool, str]:
     """Re-sync lops.md into our cache with the builder toolkit's own script.
 
     Never writes into the builder toolkit: the script writes next to itself
     (``<script dir>/../context``), so it runs from a copy in the cache.
+    Returns (ok, message). The message is empty when nothing was attempted.
     """
-    if not os.environ.get("AIRTABLE_API_KEY"):
-        return False, "Couldn't refresh the priority list: AIRTABLE_API_KEY isn't set."
+    today = today or date.today()
+    key = env_value("AIRTABLE_API_KEY", home)
+    if not key:
+        return False, ""
+    work = cache_dir(home)
+    stamp = work / "last-failed"
+    try:
+        failed_on = datetime.strptime(stamp.read_text().strip(), "%Y-%m-%d").date()
+        if 0 <= (today - failed_on).days < REFRESH_COOLDOWN_DAYS:
+            return False, ""
+    except (OSError, ValueError):
+        pass
     scripts = []
     if lops and lops.path:
         scripts.append(lops.path.parent.parent / "scripts/sync_org_context.py")
     scripts += [p.parent.parent / "scripts/sync_org_context.py" for p in lops_candidates(home)[1:]]
     src = next((s for s in scripts if s.is_file()), None)
     if src is None:
-        return False, "Couldn't refresh the priority list: the builder toolkit's sync script wasn't found."
-    work = cache_dir(home)
+        return False, ""
     (work / "scripts").mkdir(parents=True, exist_ok=True)
     (work / "context").mkdir(parents=True, exist_ok=True)
     dest = work / "scripts/sync_org_context.py"
     if src.resolve() != dest.resolve():
         shutil.copy2(src, dest)
+    out = work / "context/lops.md"
+    previous = out.read_text(encoding="utf-8") if out.is_file() else None
+
+    def fail(why: str) -> Tuple[bool, str]:
+        # Put back what was there, so a bad sync never replaces a good list.
+        if previous is not None:
+            out.write_text(previous, encoding="utf-8")
+        elif out.is_file():
+            out.unlink()
+        stamp.write_text(today.isoformat())
+        return False, f"Couldn't refresh the priority list: {why}"
+
     try:
         proc = subprocess.run(
-            [sys.executable, str(work / "scripts/sync_org_context.py"), "--lops"],
-            capture_output=True, text=True, timeout=120,
+            [sys.executable, str(dest), "--lops"], capture_output=True, text=True, timeout=120,
+            env=dict(os.environ, AIRTABLE_API_KEY=key),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        return False, f"Couldn't refresh the priority list: {exc.__class__.__name__}."
-    out = work / "context/lops.md"
+        return fail(exc.__class__.__name__ + ".")
     if proc.returncode != 0 or not out.is_file():
         tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
-        return False, f"Couldn't refresh the priority list: {tail[0][:200]}"
-    synced = parse_lops(out.read_text(encoding="utf-8")).last_synced
-    return True, f"Refreshed NSLS's priority list from Airtable (synced {synced})."
+        return fail(tail[0][:200].replace(key, "***"))
+    fresh = parse_lops(out.read_text(encoding="utf-8"))
+    if not fresh.priorities:
+        return fail("Airtable returned no priorities (this key may not have access to the goals base).")
+    if stamp.is_file():
+        stamp.unlink()
+    return True, f"Refreshed NSLS's priority list from Airtable (synced {fresh.last_synced})."
 
 
 # ---------------------------------------------------------- my-lop-map.md
@@ -435,12 +488,13 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.refresh:
         ok, msg = refresh(Path.home(), find_lops(Path.home(), args.lops or os.environ.get("LOPS_MD")))
-        print(msg)
+        if msg:
+            print(msg)
         return 0 if ok else 1
 
     today = datetime.strptime(args.today, "%Y-%m-%d").date() if args.today else date.today()
     tasks = [] if args.status else [l.strip() for l in sys.stdin.read().splitlines() if l.strip()]
-    res = run(tasks, today, Path.home(), os.environ.get("OBSIDIAN_VAULT_PATH"),
+    res = run(tasks, today, Path.home(), env_value("OBSIDIAN_VAULT_PATH") or None,
               args.lops or os.environ.get("LOPS_MD"), args.map or os.environ.get("MY_LOP_MAP"))
 
     if args.json:
