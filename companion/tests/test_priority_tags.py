@@ -109,3 +109,19 @@ def test_command_center_shows_the_tags(client_for):
     html = client_for("active").get(f"/?date={TODAY}").get_data(as_text=True)
     assert "serves → Maintain the Builder Guardrails (my goal, due 31 Dec)" in html
     assert "serves → Add 15 more Builder Toolkit installs" in html
+
+
+def test_tasks_that_differ_only_by_a_bracket_keep_their_own_goal():
+    md = ("### My Top 3\n1. [ ] Review budget (Q1)\n2. [ ] Review budget (Q2)\n3. [ ] Review budget (Q3)\n\n"
+          "### Priorities served\n- Review budget (Q1) — serves → Goal A (my goal)\n"
+          "- Review budget (Q2) — serves → Goal B (my goal)\n")
+    top3 = _extract_top_3(md)
+    assert top3[0]["serves"] == "Goal A (my goal)"
+    assert top3[1]["serves"] == "Goal B (my goal)"
+    assert "serves" not in top3[2]
+
+
+def test_a_cited_task_still_finds_its_tag():
+    md = ("### My Top 3\n1. [ ] Reply to Kevin on repo access (Slack DM, Dec 18)\n\n"
+          "### Priorities served\n- Reply to Kevin on repo access — serves → Goal A (my goal)\n")
+    assert _extract_top_3(md)[0]["serves"] == "Goal A (my goal)"

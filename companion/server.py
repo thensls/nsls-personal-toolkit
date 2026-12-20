@@ -154,11 +154,13 @@ def _fmt_hours(hours: float) -> str:
 _SERVES_SPLIT_RE = re.compile(r"\s+[—–-]\s+serves\s*(?:→|->)\s*")
 
 
-def _serves_key(text: str) -> str:
+def _serves_key(text: str, strip_citation: bool = False) -> str:
     """How a task is matched to its `### Priorities served` line: the title
-    before any ` — ` context, without a trailing citation, any case."""
+    before any ` — ` context, any case. With ``strip_citation`` a trailing
+    parenthetical is dropped too."""
     t = re.split(r"\s+[—–-]\s+", text.strip(), maxsplit=1)[0]
-    t = re.sub(r"\s*\([^)]*\)\s*$", "", t)
+    if strip_citation:
+        t = re.sub(r"\s*\([^)]*\)\s*$", "", t)
     return re.sub(r"\s+", " ", t).strip().lower()
 
 
@@ -168,8 +170,14 @@ def _extract_serves(morning_section: str) -> dict[str, str]:
     Each line is `- <task> — serves → <goal> (<detail>)`, with one more
     ` — serves → …` per extra goal. Returns {task key: "goal (detail) · …"}.
     The companion only displays these; it never works a tag out itself.
+
+    A task is found by its full title first. The looser key (title without a
+    trailing parenthetical, for a task shown with its citation) is kept only
+    when exactly one line has it: "Review budget (Q1)" and "Review budget
+    (Q2)" must never show each other's goal.
     """
-    out: dict[str, str] = {}
+    exact: dict[str, str] = {}
+    loose: dict[str, list[str]] = {}
     inside = False
     for line in morning_section.splitlines():
         stripped = line.strip()
@@ -182,7 +190,12 @@ def _extract_serves(morning_section: str) -> dict[str, str]:
         labels = [p.strip() for p in parts[1:] if p.strip()]
         key = _serves_key(parts[0])
         if key and labels:
-            out[key] = " · ".join(labels)
+            exact[key] = " · ".join(labels)
+            loose.setdefault(_serves_key(parts[0], strip_citation=True), []).append(key)
+    out = dict(exact)
+    for loose_key, keys in loose.items():
+        if len(keys) == 1:
+            out["~" + loose_key] = exact[keys[0]]
     return out
 
 
@@ -191,7 +204,9 @@ def _with_serves(items: list[dict], serves: dict[str, str]) -> list[dict]:
     left exactly as they were."""
     if serves:
         for item in items:
-            label = serves.get(_serves_key(item.get("text") or ""))
+            text = item.get("text") or ""
+            label = (serves.get(_serves_key(text))
+                     or serves.get("~" + _serves_key(text, strip_citation=True)))
             if label:
                 item["serves"] = label
     return items
