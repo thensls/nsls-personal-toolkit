@@ -2,7 +2,7 @@
 date: 2026-12-20
 slug: open-day-last-worked-day
 skills_changed: [open-day]
-files_changed: 7
+files_changed: 13
 cost_to_adopt: "0 min (SLT members: 1 min to add BUILDER_NAME)"
 breaking: false
 ---
@@ -35,6 +35,11 @@ to close a Saturday you never worked.
   settings were attached to the wrong half of a command. And for SLT members
   with no `BUILDER_NAME` set, every open SLT action counted as theirs; that
   section now skips with one line until the name is set.
+
+- **The skill no longer says it schedules focus blocks** in the companion
+  flow, because it doesn't; calendar blocks are a chat-mode option only.
+- **One hand-off message** when the companion opens, instead of two
+  different "print exactly this" wordings.
 
 ## Cost to Adopt
 

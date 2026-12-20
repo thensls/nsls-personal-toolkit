@@ -2,9 +2,9 @@
 name: open-day
 description: >-
   Morning planning routine — pulls Google Calendar events, Asana tasks,
-  overdue items, and yesterday's carry-overs to set daily priorities, schedule
-  focus blocks and vitality time on the calendar, and populate the Morning
-  Check-in in today's Obsidian daily note. Use when the user says "open day",
+  overdue items, and carry-overs from the last day worked to set daily
+  priorities, tag each task with the priority it serves, and populate the
+  Morning Check-in in today's Obsidian daily note. Use when the user says "open day",
   "plan day", "plan my day", "start my day", "morning", "good morning",
   "what's on my plate", "what do I have today", "daily planning", or opens a
   new session in the morning. The visual browser companion is ON by default;
@@ -18,7 +18,9 @@ description: >-
 
 # Open Day
 
-Pull today's calendar, Asana tasks, overdue items, and yesterday's carry-overs. Help the builder set priorities across work and vitality, schedule them on the calendar, and populate today's daily note.
+Pull today's calendar, Asana tasks, overdue items, and carry-overs from the last day worked. Help the builder set priorities across work and vitality, and populate today's daily note.
+
+**This skill does not put focus blocks on the calendar in the default (companion) flow.** Step 5's calendar scheduling runs only in chat mode (`open day -v` / `visual_mode: off`), and only if the builder says yes. Never tell a builder their blocks were scheduled unless Step 5 actually created them.
 
 ## Visual Companion Mode
 
@@ -62,9 +64,9 @@ When `visual_mode` is **on** (the default):
   2. **Real, from carry-overs** — pull unfinished items from recent daily notes' `## Carrying Over` / incomplete Top 3 **into the candidate pool** (NOT into `### Bonus`).
   Every candidate from 1 and 2 is re-checked in Step 2n before it is seeded: a suggestion the builder already finished, or that a meeting made unnecessary, never goes back in the pool as if it were open.
   3. **Reasonable, generated** — only if there's nothing real (fresh user, no prior close, e.g. first run or after a reset on an empty week): generate 3 sensible suggestions from what you DO know — the builder profile (role, projects in `20-projects/`, operating memo), this week's stack rank, today's calendar. Mark them plainly (e.g. a one-line note "suggested from your role/projects — no prior close-day to pull from"). Keep them realistic, not filler. This guarantees the companion always has something to react to — important for new users and testing.
-- **Priority tags still run.** Before writing the note in Step 6, run the "Priority tags" procedure from Step 3 over every task in the candidate pool and write its `### Priorities served` section (or its one-line stale/off message). Nothing else from Step 3 runs.
+- **Priority tags still run.** Before writing the note in Step 6, run the "Priority tags" procedure from Step 3 over every task in the candidate pool and write its `### Priorities served` section (or its one-line stale/off message). The companion page shows each tag under its task, from that section. Nothing else from Step 3 runs.
 - **Skip Steps 3, 4, 4a, 5** (apart from the priority tags above) — the companion handles priority selection, not chat.
-- **Step 8**: Open the visual companion and stop. Print exactly: *"Continue in the browser at <url>. Pick your Top 3, review suggestions, then click Done. Say 'done' here when you're ready."* **Then stop. Do not print coaching, suggestions, or commentary.**
+- **Step 8**: Open the visual companion, print the one hand-off message given in Step 8 (item 3), and stop. That is the only wording for this moment. **Do not print coaching, suggestions, or commentary.**
 - **On "done"**: Re-read the daily note, extract Top 3 + Bonus + habits, print a brief summary (under 12 lines). No coaching unless asked. Then arm the all-day close listener (Step 8.6) so the builder can close their day by clicking the Command Center's "I'm done" button — no terminal needed.
 
 ### Seeding Principle: everything is a priority candidate by default
@@ -1114,7 +1116,9 @@ Then confirm with `create_task_confirm` (workspace `${ASANA_WORKSPACE_GID}`).
 
 **After creation:** Proceed to scheduling. The promoted SLT items now appear in today's Asana flow and are included in the scheduling pool the same as any other Top 3 item.
 
-### Step 5: Schedule the day on the calendar
+### Step 5: Schedule the day on the calendar (chat mode only)
+
+**Skipped in the default companion flow.** Runs only when the companion is off for this run, and only creates what the builder approves.
 
 After the builder confirms priorities, propose a concrete schedule by mapping priorities + vitality into the free time slots from Step 2g.
 
@@ -1312,7 +1316,12 @@ hrv_ms: 61
 ### Priorities served
 - [task text] — serves → [priority or goal] ([health, or "my goal, due D Mon"])
 
-<!-- Only when lop_tags.py tagged at least one task: one line per tagged
+<!-- The companion reads this section to show each task's tag on the page.
+     It matches a line to a task by its title (the text before any " — "
+     context, without the trailing citation), so write the title exactly as
+     it appears in the task line, then " — " and the label. Two goals on one
+     task: one line, each label after its own " — ".
+     Only when lop_tags.py tagged at least one task: one line per tagged
      task, labels exactly as the script returned them, after its one-line
      stale message if there was one. When it was "off", write its one-line
      message here instead. Omit the section when
@@ -1346,10 +1355,13 @@ hrv_ms: 61
 
 ## Calendar
 - **HH:MM-HH:MM** — [Title] (attendees)
-- **HH:MM-HH:MM** — Focus: [priority] <- *scheduled by /open-day*
-- **HH:MM-HH:MM** — [Vitality block] <- *scheduled by /open-day*
 
-*[N] meetings (~[X]h). [N] focus blocks scheduled. [Vitality/growth blocks noted.]*
+*[N] meetings (~[X]h).*
+
+<!-- Chat mode only, and only for blocks Step 5 really created, add:
+     - **HH:MM-HH:MM** — Focus: [priority] <- *scheduled by /open-day*
+     and "[N] focus blocks scheduled." to the line above. In the companion
+     flow nothing is scheduled, so write neither. -->
 
 ## Active Projects
 \```dataview
@@ -1504,13 +1516,14 @@ When you don't skip:
      ...
    ```
 
-   **Priority tags go on these lines.** The companion page doesn't show
-   tags, so this summary is where the builder sees them. Run the "Priority
-   tags" procedure (Step 3) over the Top 3 and Bonus items the builder
-   actually picked, and append each returned label to its line:
-   `1. <item> — serves → <goal> (<detail>)`. If the list is stale or off,
-   put its one-line message under the Bonus list. Update `### Priorities
-   served` in the note to match what was picked.
+   **Priority tags go on these lines.** Run the "Priority tags" procedure
+   (Step 3) over the Top 3 and Bonus items the builder actually picked
+   (they may have typed new ones in the browser) and append each returned
+   label to its line: `1. <item> — serves → <goal> (<detail>)`. If the list
+   is stale or off, put its one-line message under the Bonus list. Then
+   update `### Priorities served` in the note to match: the companion page
+   shows each task's tag from that section, so a task typed in the browser
+   gets its tag on the page once this runs.
 
    Habits section: if there are any, list them but don't ask for status — habits are tracked passively and checked at `/close-day`.
 
@@ -1522,7 +1535,7 @@ When you don't skip:
    OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" "$TC" wait-done --until close-ready --timeout 86400
    ```
 
-   The Command Center's banner shows an **"I'm done — close my day"** button all day. When the builder clicks it, this listener fires (`STATUS close-ready <date>`) — first re-run `date` and take the target date from the `STATUS` payload, not from memory (Date Discipline #3: this listener routinely fires hours after arming, sometimes across midnight), then **immediately run the `/close-day` skill for that payload date**, preserving mode (`-t` open → `close day -t`; real → real). Then close-day's own flow takes over (it clears `close_ready` when it writes the note). If the listener times out (12h) or errors, do nothing — the builder can still run `close day` by hand. If background tasks aren't available on this surface, skip arming it silently.
+   The Command Center's banner shows an **"I'm done — close my day"** button all day. When the builder clicks it, this listener fires (`STATUS close-ready <date>`) — first re-run `date` and take the target date from the `STATUS` payload, not from memory (Date Discipline #3: this listener routinely fires hours after arming, sometimes across midnight), then **immediately run the `/close-day` skill for that payload date**, preserving mode (`-t` open → `close day -t`; real → real). Then close-day's own flow takes over (it clears `close_ready` when it writes the note). If the listener times out (24h) or errors, do nothing — the builder can still run `close day` by hand. If background tasks aren't available on this surface, skip arming it silently.
 
 ### Step 9: Offer the midnight sweep (once)
 
