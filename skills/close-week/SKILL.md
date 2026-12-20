@@ -28,8 +28,15 @@ If a previous close-week exists (check `02-weekly/` for the most recent file), s
 
 User can override: `/close-week 2026-03-15` (uses that Saturday as the start).
 
+**Run from `/open-day` on a Monday** (its Step 1.6 hands you a week id such as
+`2026-W51`): the week ends on the **Friday before today**, not today, and the
+note is that Friday's `02-weekly/YYYY-[W]WW.md`, the id you were given. When
+you finish, hand back to `/open-week`, which open-day runs next.
+
 Calculate:
-- Saturday date = start of range (or day after last close-week)
+- Saturday date = start of range: the day after the last close-week, or, when
+  there's none, the Saturday six days before the Friday below (never derived
+  from today, so a Monday run doesn't produce a range that starts after it ends)
 - Friday date = today (or target Friday)
 - Date range string for display: "Mar 15 - Mar 21, 2026"
 
@@ -789,6 +796,16 @@ Use the same Asana write-back pattern as `/close-day` — present plan, user app
 
 ## Edge Cases
 
+- **No daily notes at all for the week (sparse week):** never block and never
+  invent. Skip the companion "done" wait and the Step 2a confirm gate (there
+  is nothing to confirm), and write a short weekly note instead: frontmatter
+  `status: closed` and `sparse: true` (no `work_hours_total`, no `portfolio_*`
+  keys), then a `## Sparse week` section of 2-5 bullets built only from what
+  the other sources actually show (calendar, sent mail, Slack, Familiar,
+  Claude sessions), each with its source, and one line: "No daily notes this
+  week, so this summary is thin." If those sources show nothing either, the
+  section says just that. Skip Output B.5 and the Asana sync. Output C (next
+  week's suggestions) only if something above supports it.
 - **Missing daily notes:** Some days may not have `/close-day` run (especially weekends). Use whatever exists — even partial daily notes have Morning Check-in priorities. Weekend notes may not exist at all; pull Familiar data directly for those days.
 - **No Familiar data for a day:** Skip that day in time allocation, note the gap.
 - **Short week (holiday, PTO):** Adjust date range. Still generate — even a 3-day week deserves a roll-up.

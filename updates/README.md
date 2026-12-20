@@ -8,6 +8,7 @@ Each release has a per-file detail page describing the change, its cost to adopt
 
 ---
 
+- **2026-12-19** — [Open-day shows which priority each task serves, and Mondays close last week first](2026-12-19-open-day-priority-tags.md) — 0-5 min. Tasks get a `serves → priority (health)` tag from NSLS's priority list and your own `my-lop-map.md`, never a guess; on an unclosed Monday it offers to close last week and open this one first.
 - **2026-12-14** — [Open-day stops suggesting things you finished after the sweep](2026-12-14-open-day-since-sweep.md) — 0 min. It always checks your Claude sessions since the sweep, ignores bot follow-ups, doesn't turn calendar reminders or ticked items into new tasks, and keeps what you're waiting on in its own list.
 - **2026-12-13** — [Coaching is advice now, and a day closed from the page gets checked](2026-12-13-coaching-is-advice.md) — 0 min. Coaching is 3 or 4 bullets of advice, never a status recap; after a one-click close Claude corrects a stale closing note and tomorrow's list; the coaching bar moves straight away.
 - **2026-12-10** — [Coaching still arrives when Claude can't start a helper](2026-12-10-coaching-fallback.md) — 0 min. If close-day can't start its background helper for the coaching, it writes the coaching itself instead of leaving the bar to say "Didn't finish".
