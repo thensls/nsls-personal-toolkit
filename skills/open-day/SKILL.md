@@ -993,8 +993,10 @@ Ask the builder to confirm the project mapping if ambiguous rather than guessing
 
 **Priority tags (which NSLS priority or personal goal each task serves).**
 Pipe every task line you're about to show (Top 3, AI Suggested, Overdue, Also
-on the plate: the task text only, without citations or `<!--e:X-->` markers)
-through the tagger, one per line, and use what it returns. **Never add, change
+on the plate) through the tagger, one per line, and use what it returns. Send
+each task's title and any ` — ` context after it. Leave out the trailing
+parenthetical citation (it quotes other people's words, which say nothing
+about what the task serves) and any `<!--e:X-->` marker. **Never add, change
 or infer a tag yourself**: no tag means the script found no match, and that
 task shows no tag.
 
@@ -1492,9 +1494,17 @@ When you don't skip:
      ...
    ```
 
+   **Priority tags go on these lines.** The companion page doesn't show
+   tags, so this summary is where the builder sees them. Run the "Priority
+   tags" procedure (Step 3) over the Top 3 and Bonus items the builder
+   actually picked, and append each returned label to its line:
+   `1. <item> — serves → <goal> (<detail>)`. If the list is stale or off,
+   put its one-line message under the Bonus list. Update `### Priorities
+   served` in the note to match what was picked.
+
    Habits section: if there are any, list them but don't ask for status — habits are tracked passively and checked at `/close-day`.
 
-   Keep the summary under 12 lines. Do not append commentary, suggestions, or coaching unless the builder asks.
+   Keep the summary under 12 lines (tag text doesn't count). Do not append commentary, suggestions, or coaching unless the builder asks.
 
 6. **Arm the all-day close listener** (right after the summary — this is what lets the builder close their whole day by clicking, never returning to the terminal). Start as a **background task** (Monitor / run_in_background — never a blocking foreground Bash call):
 
