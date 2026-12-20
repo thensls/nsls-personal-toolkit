@@ -246,7 +246,7 @@ def refresh(home: Path, lops: Optional[Lops], today: Optional[date] = None) -> T
         return fail(exc.__class__.__name__ + ".")
     if proc.returncode != 0 or not out.is_file():
         tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
-        return fail(tail[0][:200].replace(key, "***"))
+        return fail(tail[0].replace(key, "***")[:200])
     fresh = parse_lops(out.read_text(encoding="utf-8"))
     if not fresh.priorities:
         return fail("Airtable returned no priorities (this key may not have access to the goals base).")
@@ -471,7 +471,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--today", help="YYYY-MM-DD (default: today)")
     ap.add_argument("--lops", help="path to lops.md (default: search the builder toolkit)")
-    ap.add_argument("--map", help="path to my-lop-map.md (default: $OBSIDIAN_VAULT_PATH/10-strategy/)")
+    ap.add_argument("--map", help="path to my-lop-map.md (default: <vault>/10-strategy/)")
+    ap.add_argument("--vault", help="vault path (default: $OBSIDIAN_VAULT_PATH, else the toolkit's .env)")
     ap.add_argument("--json", action="store_true", help="print JSON")
     ap.add_argument("--status", action="store_true", help="print only whether tags are on")
     ap.add_argument("--refresh", action="store_true",
@@ -494,7 +495,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     today = datetime.strptime(args.today, "%Y-%m-%d").date() if args.today else date.today()
     tasks = [] if args.status else [l.strip() for l in sys.stdin.read().splitlines() if l.strip()]
-    res = run(tasks, today, Path.home(), env_value("OBSIDIAN_VAULT_PATH") or None,
+    res = run(tasks, today, Path.home(), args.vault or env_value("OBSIDIAN_VAULT_PATH") or None,
               args.lops or os.environ.get("LOPS_MD"), args.map or os.environ.get("MY_LOP_MAP"))
 
     if args.json:

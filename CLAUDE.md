@@ -14,7 +14,7 @@ To reconfigure later (change Slack ID, Airtable key, etc.), say `/personal-setup
 
 | Skill | What it does |
 |-------|-------------|
-| `/open-day` | Morning planning — calendar, tasks, priorities, schedule focus blocks + vitality time. Tags tasks `serves → <priority> (<health>)` via `scripts/lop_tags.py` (lops.md + optional `10-strategy/my-lop-map.md`; when lops.md is >30 days old it re-syncs into `~/.cache/nsls-personal-toolkit/lop-sync/` and otherwise flags it, tags stay on); on an unclosed Monday offers close-week → open-week first (`scripts/week_chain.py`) |
+| `/open-day` | Morning planning — calendar, tasks, priorities, carry-overs from the last day worked (`scripts/last_day.py`). Tags tasks `serves → <priority> (<health>)` via `scripts/lop_tags.py` (lops.md + optional `10-strategy/my-lop-map.md`; when lops.md is >30 days old it re-syncs into `~/.cache/nsls-personal-toolkit/lop-sync/` and otherwise flags it, tags stay on; the companion shows them from the note's `### Priorities served`); on an unclosed Monday offers close-week → open-week first (`scripts/week_chain.py`) |
 | `/open-week` | Weekly planning — project stack ranking, push/protect mode, strategy alignment |
 | `/close-day` | End-of-day summary — what happened, what's next |
 | `/close-week` | Friday roll-up — weekly achievements, stack rank review, alignment scoring |

@@ -151,6 +151,67 @@ def _fmt_hours(hours: float) -> str:
     return f"{hours:g}"
 
 
+_SERVES_SPLIT_RE = re.compile(r"\s+[—–-]\s+serves\s*(?:→|->)\s*")
+
+
+def _serves_key(text: str, strip_citation: bool = False) -> str:
+    """How a task is matched to its `### Priorities served` line: the title
+    before any ` — ` context, any case. With ``strip_citation`` a trailing
+    parenthetical is dropped too."""
+    t = re.split(r"\s+[—–-]\s+", text.strip(), maxsplit=1)[0]
+    if strip_citation:
+        t = re.sub(r"\s*\([^)]*\)\s*$", "", t)
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def _extract_serves(morning_section: str) -> dict[str, str]:
+    """Read `### Priorities served` (written by /open-day from lop_tags.py).
+
+    Each line is `- <task> — serves → <goal> (<detail>)`, with one more
+    ` — serves → …` per extra goal. Returns {task key: "goal (detail) · …"}.
+    The companion only displays these; it never works a tag out itself.
+
+    A task is found by its full title first. The looser key (title without a
+    trailing parenthetical, for a task shown with its citation) is kept only
+    when exactly one line has it: "Review budget (Q1)" and "Review budget
+    (Q2)" must never show each other's goal.
+    """
+    exact: dict[str, str] = {}
+    loose: dict[str, list[str]] = {}
+    inside = False
+    for line in morning_section.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("###"):
+            inside = stripped.rstrip() == "### Priorities served"
+            continue
+        if not inside or not stripped.startswith(("- ", "* ")):
+            continue
+        parts = _SERVES_SPLIT_RE.split(stripped[2:].strip())
+        labels = [p.strip() for p in parts[1:] if p.strip()]
+        key = _serves_key(parts[0])
+        if key and labels:
+            exact[key] = " · ".join(labels)
+            loose.setdefault(_serves_key(parts[0], strip_citation=True), []).append(key)
+    out = dict(exact)
+    for loose_key, keys in loose.items():
+        if len(keys) == 1:
+            out["~" + loose_key] = exact[keys[0]]
+    return out
+
+
+def _with_serves(items: list[dict], serves: dict[str, str]) -> list[dict]:
+    """Add a `serves` label to each item that has one. Items without a tag are
+    left exactly as they were."""
+    if serves:
+        for item in items:
+            text = item.get("text") or ""
+            label = (serves.get(_serves_key(text))
+                     or serves.get("~" + _serves_key(text, strip_citation=True)))
+            if label:
+                item["serves"] = label
+    return items
+
+
 def _extract_numbered_checkbox_list(section: str, heading: str) -> list[dict]:
     """Extract `1. [x] Foo` / `1. [ ] Foo` / `1. Foo` items under a `### heading`.
 
@@ -240,11 +301,13 @@ def _extract_numbered_checkbox_list_raw(section: str, heading: str) -> list[dict
 
 
 def _extract_top_3(morning_section: str) -> list[dict]:
-    return _extract_numbered_checkbox_list(morning_section, "### My Top 3")
+    return _with_serves(_extract_numbered_checkbox_list(morning_section, "### My Top 3"),
+                        _extract_serves(morning_section))
 
 
 def _extract_bonus(morning_section: str) -> list[dict]:
-    return _extract_numbered_checkbox_list(morning_section, "### Bonus")
+    return _with_serves(_extract_numbered_checkbox_list(morning_section, "### Bonus"),
+                        _extract_serves(morning_section))
 
 
 def _extract_unplanned(morning_section: str) -> list[dict]:
@@ -523,6 +586,13 @@ def _build_plan_context(daily_md: str, vault_path: Path, today: str,
         if key not in seen:
             seen.add(key)
             suggestions.append({"text": text, "source": "", "est": None, "typed": True})
+
+    serves = _extract_serves(morning)
+    _with_serves(suggestions, serves)
+    # Callers build `priorities` / `bonus` in different ways; tag them here so
+    # every Plan-your-day render shows the same labels.
+    _with_serves(priorities, serves)
+    _with_serves(bonus, serves)
 
     priority_texts = {p["text"] for p in priorities if p.get("text")}
     bonus_texts = {b["text"] for b in bonus if b.get("text")}

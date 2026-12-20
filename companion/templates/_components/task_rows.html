@@ -15,7 +15,12 @@
         {%- elif item.progress > 0 %} nsls-disc--partial
         {%- elif guess %} nsls-disc--claude{% endif %}"
         {% if item.progress > 0 and item.progress < 100 and not item.deleted %}style="--p: {{ item.progress }}"{% elif guess %}style="--p: {{ guess }}" title="Claude's estimate: {{ guess }}%"{% endif %}></span>
-      <span class="nsls-row-text {% if item.progress >= 100 %}is-done{% elif item.deleted %}is-deleted{% endif %}" title="{{ item.text }}">{{ item.text }}</span>
+      {# Title and tag share the task column; the tag sits under the title, outside
+         its two-line clamp, so a long title can't hide it. #}
+      <span class="nsls-row-main">
+        <span class="nsls-row-text {% if item.progress >= 100 %}is-done{% elif item.deleted %}is-deleted{% endif %}" title="{{ item.text }}">{{ item.text }}</span>
+        {% if item.serves %}<span class="nsls-serves" title="Which priority or goal this task serves">serves → {{ item.serves }}</span>{% endif %}
+      </span>
       <span class="nsls-tcard-controls">
         <span class="nsls-est">
           {# Done ⇒ 0h remaining (display only — untoggling 100% restores the file's estimate) #}

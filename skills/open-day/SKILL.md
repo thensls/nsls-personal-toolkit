@@ -2,9 +2,9 @@
 name: open-day
 description: >-
   Morning planning routine — pulls Google Calendar events, Asana tasks,
-  overdue items, and yesterday's carry-overs to set daily priorities, schedule
-  focus blocks and vitality time on the calendar, and populate the Morning
-  Check-in in today's Obsidian daily note. Use when the user says "open day",
+  overdue items, and carry-overs from the last day worked to set daily
+  priorities, tag each task with the priority it serves, and populate the
+  Morning Check-in in today's Obsidian daily note. Use when the user says "open day",
   "plan day", "plan my day", "start my day", "morning", "good morning",
   "what's on my plate", "what do I have today", "daily planning", or opens a
   new session in the morning. The visual browser companion is ON by default;
@@ -18,7 +18,9 @@ description: >-
 
 # Open Day
 
-Pull today's calendar, Asana tasks, overdue items, and yesterday's carry-overs. Help the builder set priorities across work and vitality, schedule them on the calendar, and populate today's daily note.
+Pull today's calendar, Asana tasks, overdue items, and carry-overs from the last day worked. Help the builder set priorities across work and vitality, and populate today's daily note.
+
+**This skill does not put focus blocks on the calendar in the default (companion) flow.** Step 5's calendar scheduling runs only in chat mode (`open day -v` / `visual_mode: off`), and only if the builder says yes. Never tell a builder their blocks were scheduled unless Step 5 actually created them.
 
 ## Visual Companion Mode
 
@@ -42,6 +44,8 @@ export OBSIDIAN_VAULT_PATH="$("$TC" test-vault)"
 
 `test-vault` creates + seeds the vault (`~/.claude/local-plugins/nsls-personal-toolkit/companion-test-vault/`, gitignored) on first use and prints its path; it never overwrites existing notes. Every downstream step — data collection, writing the daily note, and the Step 8 `serve` — then targets the test vault automatically. The companion shows a gold **TEST** banner so it's unmistakable. (Calendar/Asana reads are still your real, read-only data; only what gets *written* is redirected.) `-t` composes with `-v` and `-r`. To clear the test day and start over, run `reset-day -t`.
 
+**In test mode, give the three helper scripts the test vault by name.** `scripts/week_chain.py`, `scripts/last_day.py` and `scripts/lop_tags.py` fall back to the vault in the toolkit's `.env` (the real one) when `$OBSIDIAN_VAULT_PATH` is empty, and an `export` does not survive from one Bash call to the next. So in a `-t` run, add `--vault "$("$TC" test-vault)"` to every call to those scripts. `week_chain.py --declined` writes a file, so without this a test-mode "no" would land in the real vault.
+
 **No collision with your real companion.** A test server is a fully separate instance — it binds its own port (**7788**, vs the real companion's **7777**) and writes its own pidfile (`.companion-test.pid`). So `open day -t` can never displace, stop, or be confused with a real `open day` already running. In Step 8, when in test mode, manage the companion with the `--test` flag (`"$TC" status --test`; `serve` auto-detects the test vault and picks 7788) and open the **7788** URL. Never run `"$TC" stop` (no flag) in test mode — that targets the real companion.
 
 There are two ways the ritual can run: with the **CLI companion** (the local Flask server, the default) or in **chat** (the fallback). `visual_mode` decides between them — on by default, `off` to stay in chat. The companion only runs on a CLI surface (Claude Code) where Bash can start a local server; on any surface that can't, the graceful fallback below finishes the ritual in chat.
@@ -50,7 +54,7 @@ When `visual_mode` is **on** (the default):
 - **Graceful fallback (do this check first).** The companion is a local Flask server that only runs on a CLI surface (Claude Code) where Bash can start it. **If you cannot resolve OR start the companion binary**, **do not announce a companion.** Silently fall back to the full chat flow ("When `visual_mode` is **off**" below) and finish the ritual in chat. Never leave the user staring at a "I opened the companion" message for something that isn't there.
 
   **"Not installed" is NOT a fallback trigger — build it instead.** A builder who has the toolkit has the companion's *source*; only the venv may be missing (it used to be an interactive install prompt). Step 8's `ensure-companion.sh` builds it on first use — and when the machine has no Python ≥3.10 at all (a stock Mac ships 3.9), it downloads the toolkit's own private Python first, automatically. **"No Python" is not a fallback trigger either — never send anyone to python.org or Homebrew.** Reach for the chat fallback only when the script comes back **empty** — no toolkit source, a failed build, the one-time runtime download couldn't complete (offline), or a surface with no local server. And when it does come back empty on a CLI surface, say why in ONE plain sentence as the FIRST line of your reply (the script's stderr has the reason) — no options menu, no install links, never buried mid-paragraph. Falling back merely because the binary isn't there yet is the bug this rule used to cause: the companion never appeared, run after run, and nothing said why.
-- **Step 1.5 only**: If yesterday wasn't closed, route to the companion link and wait for the click/typed "done" (same as CLI mode) — never auto-synthesize.
+- **Step 1.5 only**: If the last day you worked wasn't closed, route to the companion link and wait for the click/typed "done" (same as CLI mode) — never auto-synthesize.
 - **Step 1.6** (Monday: close last week and open this one first?) runs exactly as in chat mode, before Step 2.
 - **Step 2**: Collect ALL data (calendar, Asana, carry-overs, AI suggestions, stack rank, free time, habits, learning, PRs, SLT). Run Bash commands in the background or silently — **do not show raw Bash output to the user**. Present ONE condensed summary line per data source (e.g., "3 meetings today · 6 open Asana · 2 carry-overs · AI suggestions seeded").
 - **Step 6**: Write the daily note with **empty Top 3 slots AND an empty Bonus section** (`1. [ ]`, `2. [ ]`, `3. [ ]` for Top 3; nothing under `### Bonus`). Include habits, calendar, and the standard template. **Do NOT fill in Top 3 or Bonus — that's the companion's job.** Everything the AI knows about (carry-overs, close-day seeds, generated ideas) goes into the **candidate pool** — the `### AI Suggested: …` sections the companion renders as the "Suggestions & carry-overs" grid, where every row has a one-click **Top 3 / Bonus / Defer / Delete** control.
@@ -62,9 +66,9 @@ When `visual_mode` is **on** (the default):
   2. **Real, from carry-overs** — pull unfinished items from recent daily notes' `## Carrying Over` / incomplete Top 3 **into the candidate pool** (NOT into `### Bonus`).
   Every candidate from 1 and 2 is re-checked in Step 2n before it is seeded: a suggestion the builder already finished, or that a meeting made unnecessary, never goes back in the pool as if it were open.
   3. **Reasonable, generated** — only if there's nothing real (fresh user, no prior close, e.g. first run or after a reset on an empty week): generate 3 sensible suggestions from what you DO know — the builder profile (role, projects in `20-projects/`, operating memo), this week's stack rank, today's calendar. Mark them plainly (e.g. a one-line note "suggested from your role/projects — no prior close-day to pull from"). Keep them realistic, not filler. This guarantees the companion always has something to react to — important for new users and testing.
-- **Priority tags still run.** Before writing the note in Step 6, run the "Priority tags" procedure from Step 3 over every task in the candidate pool and write its `### Priorities served` section (or its one-line stale/off message). Nothing else from Step 3 runs.
+- **Priority tags still run.** Before writing the note in Step 6, run the "Priority tags" procedure from Step 3 over every task in the candidate pool and write its `### Priorities served` section (or its one-line stale/off message). The companion page shows each tag under its task, from that section. Nothing else from Step 3 runs.
 - **Skip Steps 3, 4, 4a, 5** (apart from the priority tags above) — the companion handles priority selection, not chat.
-- **Step 8**: Open the visual companion and stop. Print exactly: *"Continue in the browser at <url>. Pick your Top 3, review suggestions, then click Done. Say 'done' here when you're ready."* **Then stop. Do not print coaching, suggestions, or commentary.**
+- **Step 8**: Open the visual companion, print the one hand-off message given in Step 8 (item 3), and stop. That is the only wording for this moment. **Do not print coaching, suggestions, or commentary.**
 - **On "done"**: Re-read the daily note, extract Top 3 + Bonus + habits, print a brief summary (under 12 lines). No coaching unless asked. Then arm the all-day close listener (Step 8.6) so the builder can close their day by clicking the Command Center's "I'm done" button — no terminal needed.
 
 ### Seeding Principle: everything is a priority candidate by default
@@ -151,32 +155,31 @@ date +%Y-%m-%d
 
 Before planning today, scan the last ~5 daily notes for any with `close_ready: 1` **and** `status:` not `closed` — a day the builder clicked "I'm done — close my day" but no session ever processed. **A `close_ready: 1` left over from a previous session is stale — it is NOT consent to synthesize now.** The builder's context has moved on since that click; the note may have changed; they may want another look. So do NOT run `/close-day <that-date>` automatically. Instead, treat the date exactly like a missing close: route it through Step 1.5's companion-confirm flow (mention that they clicked done back then, so it's probably a quick review-and-reclick).
 
-### Step 1.5: Yesterday's /close-day didn't run — route to the companion, wait for the click
+### Step 1.5: The last day you worked wasn't closed — route to the companion, wait for the click
 
-`/close-day` is a separate ritual from `/open-day` — it intentionally closes the workday and produces the plan-vs-actual reflection that makes today's Top 3 honest instead of performative. `/open-day` does not subsume it. When it didn't run last night, /open-day surfaces that and hands the builder the companion link — **but the builder's click (or typed "done") is ALWAYS the gate. Never run the synthesis unprompted.**
+`/close-day` is a separate ritual from `/open-day` — it intentionally closes the workday and produces the plan-vs-actual reflection that makes today's Top 3 honest instead of performative. `/open-day` does not subsume it. When it didn't run, /open-day surfaces that and hands the builder the companion link — **but the builder's click (or typed "done") is ALWAYS the gate. Never run the synthesis unprompted.**
 
-**Check:**
+**Check the last day that was actually worked, not the calendar's yesterday.** On a Monday, yesterday is Sunday; the day that needs closing is Friday. Ask the script (it looks back 7 days), and never work the date out by hand:
+
 ```bash
-YESTERDAY=$(date -v-1d +%Y-%m-%d 2>/dev/null || date -d 'yesterday' +%Y-%m-%d)
-YDAY_NOTE="$OBSIDIAN_VAULT_PATH/01-daily/$YESTERDAY.md"
-if [ ! -f "$YDAY_NOTE" ]; then
-  echo "ABSENT"          # no note for yesterday at all — nothing to close
-elif ! grep -q "^## Insight Reflection" "$YDAY_NOTE"; then
-  echo "MISSING"         # note exists but was never closed
-fi
+OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" python3 \
+  ~/.claude/local-plugins/nsls-personal-toolkit/scripts/last_day.py
 ```
 
-Two distinct states — do NOT conflate them:
-- **ABSENT** (no note for yesterday) — a fresh vault, a day off, or a first-ever run. There is nothing to close. **Skip silently and continue to Step 1.6.** (This was a bug: the old check swallowed the file-not-found and treated absent as MISSING, so a brand-new user's very first `/open-day` detoured into closing an empty day.)
-- **MISSING** (note present, but no `## Insight Reflection`) — yesterday was worked but never closed. Auto-run close-day below.
+It prints `LAST <date> closed`, `LAST <date> open` or `LAST none`, then zero or more `SEEDED <date>` lines (kept for Step 2e). Call that date `$LAST_DAY`; Steps 2c and 2e use it too.
 
-(The `## Insight Reflection` header is only written by `/close-day`, so its presence is the reliable signal that a *present* note was processed.)
+- **`LAST none`** — a fresh vault, a first-ever run, or more than a week away. There is nothing to close. **Skip silently and continue to Step 1.6.**
+- **`LAST <date> closed`** — continue silently to Step 1.6. (Closed means `status: closed` or a `## Insight Reflection`. A day closed with one click is closed even while its reflection is still being written.)
+- **`LAST <date> open`** — that day was worked but never closed. Send the builder to the companion below; never close it unprompted.
+- **Script missing or errors:** fall back to the old check on the calendar's yesterday (`01-daily/<yesterday>.md` exists and has neither `status: closed` nor `## Insight Reflection`), and say nothing if that note doesn't exist.
 
-**If MISSING — send the builder to the companion, then wait:**
+A note that close-day only seeded with suggestions, or that was opened but never planned or worked, is not a worked day: the script skips it, so nobody is asked to "close" a Saturday they never worked.
+
+**If `LAST <date> open` — send the builder to the companion, then wait:**
 
 1. Tell {user} in one line that the day wasn't closed — **naming the absolute date + weekday, never bare "yesterday"** (Date Discipline #2). Do NOT auto-invoke the close-day synthesis — not even if that day's frontmatter already has `close_ready: 1` (that's a stale click from a previous session, not fresh consent; only a click that fires the listener armed below, or a typed "done", counts).
 2. **Start/verify the companion** if it isn't running — same binary resolution and start-if-needed flow as Step 8. If the companion can't run on this surface, fall back to asking in chat: "Close Monday, July 13 now, or skip it?" (absolute date) and act on the answer.
-3. **Recompute `$YESTERDAY` fresh right now** (Date Discipline #1 — the value from the Check above may predate a midnight rollover), then **give the clickable link scoped to that date**: `http://localhost:<port>/?date=$YESTERDAY&closing=1` (Markdown link, never a raw IP). Prompt (substituting the real weekday + date):
+3. **Re-run the script right now for a fresh `$LAST_DAY`** (Date Discipline #1 — the value from the Check above may predate a midnight rollover), then **give the clickable link scoped to that date**: `http://localhost:<port>/?date=$LAST_DAY&closing=1` (Markdown link, never a raw IP). Prompt (substituting the real weekday + date):
 
    > **Monday, July 13 (2026-07-13)** was never closed. Check this link to make sure your progress is reported — http://localhost:<port>/?date=2026-07-13&closing=1 — then click **"I'm done — close my day"**. Or say **done** here (or **skip it** to open today without closing it).
 
@@ -188,15 +191,13 @@ Two distinct states — do NOT conflate them:
 4. **Arm the listener as a background task** (Monitor / run_in_background — never a blocking foreground Bash call), using that same freshly computed date:
 
    ```bash
-   OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" "$TC" wait-done --until close-ready --date $YESTERDAY --timeout 86400
+   OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" "$TC" wait-done --until close-ready --date $LAST_DAY --timeout 86400
    ```
 
-5. **Only when the click fires** (`STATUS close-ready <date>`) **or the builder types "done" / "close yesterday"**: re-run `date` and take the target date from the `STATUS` payload (Date Discipline #3 — the listener may fire on a later day than it was armed), run the close-day synthesis for that date, wait for completion, then continue to Step 1.6.
-6. **If the builder says "skip it"** (or similar): stop the listener, leave yesterday unclosed, and continue to Step 1.6. They can `close day <date>` later.
+5. **Only when the click fires** (`STATUS close-ready <date>`) **or the builder types "done" / "close it"**: re-run `date` and take the target date from the `STATUS` payload (Date Discipline #3 — the listener may fire on a later day than it was armed), run the close-day synthesis for that date, wait for completion, then continue to Step 1.6.
+6. **If the builder says "skip it"** (or similar): stop the listener, leave that day unclosed, and continue to Step 1.6. They can `close day <date>` later.
 
 **Edge case — double-run protection:** If close-day fails or partially writes Insight Reflection, the next /open-day will see the header present and skip. If you suspect a partial state (e.g., header present but the section is empty), surface it explicitly before re-running.
-
-**If present:** Continue silently to Step 1.6.
 
 ### Step 1.6: Monday — close last week and open this one first? (ask once)
 
@@ -354,16 +355,18 @@ When it goes wrong, one line under `- Capacity:` and carry on: the connector err
 
 **Test mode only:** when open-day runs with `-t` against the companion test vault, read `50-reference/jira-fixture.json` in the test vault instead of the connector. Its issues are fake (project `DEMO`, every summary starts `[TEST]`; due dates are given as days from today). A real run never reads it.
 
-**2c. Yesterday's carry-overs**
+**2c. Carry-overs from the last day you worked**
 
-Read yesterday's daily note:
+Read the note for `$LAST_DAY` (Step 1.5's `LAST <date>`; on a Monday that is usually Friday, never a Sunday with no note):
 ```
-$OBSIDIAN_VAULT_PATH/01-daily/YYYY-MM-DD-1.md
+$OBSIDIAN_VAULT_PATH/01-daily/$LAST_DAY.md
 ```
 
-Extract the `## Carrying Over` section plus any unfinished `### My Top 3` / `### Bonus` items. These are unfinished items from yesterday.
+Skip this step when Step 1.5 printed `LAST none`. Say which day the carry-overs are from, by weekday and date.
 
-**Exclude what was deleted or done.** Skip any item that appears in yesterday's `### Deleted`, `### Done`, or `### Dismissed` subsections (companion-written) — a deleted item must never resurface. (The companion enforces this too; do it here so the chat path and the AI-Suggested section you write don't reintroduce it.)
+Extract the `## Carrying Over` section plus any unfinished `### My Top 3` / `### Bonus` items. These are unfinished items from that day.
+
+**Exclude what was deleted or done.** Skip any item that appears in that note's `### Deleted`, `### Done`, or `### Dismissed` subsections (companion-written) — a deleted item must never resurface. (The companion enforces this too; do it here so the chat path and the AI-Suggested section you write don't reintroduce it.)
 
 **Dedupe before presenting.** Carry-overs and the AI-suggested items often describe the *same task in different words* (close-day reworded a carry-over). Collapse those to a single suggestion — prefer the AI/curated wording — so the builder never sees the same task twice. Match on meaning, not just exact string.
 
@@ -385,6 +388,8 @@ If it exists, extract the `## Next Week Priorities` or `## This Week's Focus` se
 Check if today's daily note already exists and contains AI suggestions from last night's `/close-day`:
 
 Look for `### AI Suggested: Top 3` and `### AI Suggested: Delegate These` sections. If found, extract both — these are the AI's overnight strategic recommendations.
+
+**Suggestions stranded on a day you didn't work.** Close-day seeds *tomorrow's* note, so Friday's suggestions land in Saturday's. **Run `last_day.py` again now** if Step 1.5 closed a day in this run: that close has just seeded a note the first run couldn't see. For each `SEEDED <date>` line, read that note's `### AI Suggested: …` sections and add their items to today's candidate pool, as the last close's suggestions. Skip any that today's note already has (match on meaning), and leave the seeded note as it is. They get the same Step 2n re-check as everything else.
 
 **2f. This week's stack rank (if strategy layer active)**
 
@@ -516,7 +521,8 @@ Run the gate now, in order:
 1. Read `$OBSIDIAN_VAULT_PATH/50-reference/builder-profile.md`. If frontmatter does NOT contain `slt_member: true`, **skip this entire step (2k) and continue to Step 3.** Do not read `AIRTABLE_API_KEY`. Do not run any Bash command that references it. Do not attempt the call "just to see if it works."
 2. If the profile is missing or unreadable, treat that as `slt_member: false` and skip.
 3. Only if `slt_member: true`: check `$AIRTABLE_API_KEY` is non-empty. If empty, skip with a one-line note to the builder ("SLT integration enabled in profile but `AIRTABLE_API_KEY` is empty — run `/personal-setup` to add it"), then continue to Step 3.
-4. Only after both checks pass, proceed to the query below. Use `source .env` (never inline `export KEY=value`) — see `CLAUDE.md` "Handling Secrets."
+4. Work out whose actions to keep, the same way `/close-day` Step 1h does: the builder's **first name**, from `name:` in the builder profile you just read (its first word). A `BUILDER_NAME=` line in the toolkit's `.env` overrides it, for a builder whose assignee name on SLT actions differs. Put it on the command as `BUILDER_NAME="<first name>"` in front of `python3`. If the profile has no `name:` and `.env` has no `BUILDER_NAME`, skip with one line ("SLT actions skipped: your profile has no `name:`, so I can't tell which are yours") and continue to Step 3. Never run the query with an empty name: it matches every record.
+5. Only after all three checks pass, proceed to the query below. Use `source .env` (never inline `export KEY=value`) — see `CLAUDE.md` "Handling Secrets."
 
 - **Base:** `${SLT_BASE_ID}`
 - **Table:** `tblasgjUjadHCqzrg` (Meeting Actions)
@@ -554,7 +560,12 @@ while True:
     offset = r.json().get('offset')
     if not offset: break
 
-my_actions = [r for r in all_records if os.environ.get('BUILDER_NAME', '') in (r.get('fields', {}).get('fldmpu3lN0lrgrdSa') or '')]
+# An empty name is "in" every string, so without this guard an unset
+# BUILDER_NAME would hand the builder everyone's open actions as their own.
+name = os.environ.get('BUILDER_NAME', '').strip()
+if not name:
+    raise SystemExit('No builder name was passed, so I cannot tell which SLT actions are yours')
+my_actions = [r for r in all_records if name in (r.get('fields', {}).get('fldmpu3lN0lrgrdSa') or '')]
 # Carry record IDs forward for Step 4a promotion.
 "
 ```
@@ -569,6 +580,8 @@ my_actions = [r for r in all_records if os.environ.get('BUILDER_NAME', '') in (r
 **Sanity check:** Total open actions across all assignees should return 50-100+. If 0 or errors, formula reverted to field IDs — switch back to the pattern above.
 
 **2l. Apple Health — yesterday's body metrics**
+
+Body metrics are about the calendar's yesterday, whatever day was last worked (this is the one place `$YESTERDAY` still applies; compute it fresh: `date -v-1d +%Y-%m-%d 2>/dev/null || date -d yesterday +%Y-%m-%d`).
 
 If the `apple-health` MCP is configured (`~/.claude.json` contains `mcpServers.apple-health`), pull yesterday's summary:
 
@@ -603,7 +616,7 @@ So: write the morning value to frontmatter (it's the best available), but treat 
 
 **First, refresh yesterday's `hrv_ms` — do this BEFORE running the band.** If `/close-day` ran yesterday evening, the value it wrote was better than the morning read but still not fully settled, and nothing has corrected it since. Banding on it would train on exactly the kind of provisional number the rule above says never to train on.
 
-You already have the fix in hand: the `apple_health_daily` call above fetched **yesterday's** aggregate, which by this morning is final. Write `heart.hrv_ms` from that response into `$YESTERDAY`'s frontmatter, overwriting whatever is there, then run the band. If Apple returned nothing for yesterday, leave the existing value and note that the band is running on an unsettled reading.
+You already have the fix in hand: the `apple_health_daily` call above fetched **yesterday's** aggregate, which by this morning is final. Write `heart.hrv_ms` from that response into `$YESTERDAY`'s frontmatter, overwriting whatever is there (only if that day has a note; never create one for it), then run the band. If Apple returned nothing for yesterday, leave the existing value and note that the band is running on an unsettled reading.
 
 **HRV baseline band (use this, not the raw number).** A single day is noise and population norms are meaningless for HRV. Compare against the builder's own trailing mean ± 1 SD:
 
@@ -877,8 +890,9 @@ live Signal (Quick Notes) and surface the three jobs a great manager does each t
 celebrate a win, develop toward a goal, remove a friction. Same `$ATTENDEE_NAMES` as above.
 
 ```bash
-SIGNAL_INGEST=1 OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" \
-echo "$ATTENDEE_NAMES" | python3 \
+# The settings go on the python side of the pipe. In front of `echo` they
+# never reach the script, and it reports "SIGNAL_INGEST != 1" every time.
+echo "$ATTENDEE_NAMES" | SIGNAL_INGEST=1 OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" python3 \
   ~/.claude/local-plugins/nsls-personal-toolkit/skills/person-intelligence/scripts/surface_management_for_day.py \
   --people-stdin --weeks 4
 
@@ -934,7 +948,7 @@ Notes never touch the vault — both return only distilled, sensitivity-screened
 2. [Next most important]
 3. [Third — balance strategic and tactical]
 
-*Based on: [N] overdue Asana tasks, [N] carry-overs from yesterday.*
+*Based on: [N] overdue Asana tasks, [N] carry-overs from [weekday, date of the last worked day].*
 [Priority tags: only what `lop_tags.py` returned (see "Priority tags" below), or its one "Priority tags off" line]
 
 ### Overdue ([count])
@@ -1104,7 +1118,9 @@ Then confirm with `create_task_confirm` (workspace `${ASANA_WORKSPACE_GID}`).
 
 **After creation:** Proceed to scheduling. The promoted SLT items now appear in today's Asana flow and are included in the scheduling pool the same as any other Top 3 item.
 
-### Step 5: Schedule the day on the calendar
+### Step 5: Schedule the day on the calendar (chat mode only)
+
+**Skipped in the default companion flow.** Runs only when the companion is off for this run, and only creates what the builder approves.
 
 After the builder confirms priorities, propose a concrete schedule by mapping priorities + vitality into the free time slots from Step 2g.
 
@@ -1302,7 +1318,12 @@ hrv_ms: 61
 ### Priorities served
 - [task text] — serves → [priority or goal] ([health, or "my goal, due D Mon"])
 
-<!-- Only when lop_tags.py tagged at least one task: one line per tagged
+<!-- The companion reads this section to show each task's tag on the page.
+     It matches a line to a task by its title (the text before any " — "
+     context, without the trailing citation), so write the title exactly as
+     it appears in the task line, then " — " and the label. Two goals on one
+     task: one line, each label after its own " — ".
+     Only when lop_tags.py tagged at least one task: one line per tagged
      task, labels exactly as the script returned them, after its one-line
      stale message if there was one. When it was "off", write its one-line
      message here instead. Omit the section when
@@ -1336,10 +1357,13 @@ hrv_ms: 61
 
 ## Calendar
 - **HH:MM-HH:MM** — [Title] (attendees)
-- **HH:MM-HH:MM** — Focus: [priority] <- *scheduled by /open-day*
-- **HH:MM-HH:MM** — [Vitality block] <- *scheduled by /open-day*
 
-*[N] meetings (~[X]h). [N] focus blocks scheduled. [Vitality/growth blocks noted.]*
+*[N] meetings (~[X]h).*
+
+<!-- Chat mode only, and only for blocks Step 5 really created, add:
+     - **HH:MM-HH:MM** — Focus: [priority] <- *scheduled by /open-day*
+     and "[N] focus blocks scheduled." to the line above. In the companion
+     flow nothing is scheduled, so write neither. -->
 
 ## Active Projects
 \```dataview
@@ -1494,13 +1518,14 @@ When you don't skip:
      ...
    ```
 
-   **Priority tags go on these lines.** The companion page doesn't show
-   tags, so this summary is where the builder sees them. Run the "Priority
-   tags" procedure (Step 3) over the Top 3 and Bonus items the builder
-   actually picked, and append each returned label to its line:
-   `1. <item> — serves → <goal> (<detail>)`. If the list is stale or off,
-   put its one-line message under the Bonus list. Update `### Priorities
-   served` in the note to match what was picked.
+   **Priority tags go on these lines.** Run the "Priority tags" procedure
+   (Step 3) over the Top 3 and Bonus items the builder actually picked
+   (they may have typed new ones in the browser) and append each returned
+   label to its line: `1. <item> — serves → <goal> (<detail>)`. If the list
+   is stale or off, put its one-line message under the Bonus list. Then
+   update `### Priorities served` in the note to match: the companion page
+   shows each task's tag from that section, so a task typed in the browser
+   gets its tag on the page once this runs.
 
    Habits section: if there are any, list them but don't ask for status — habits are tracked passively and checked at `/close-day`.
 
@@ -1512,7 +1537,7 @@ When you don't skip:
    OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" "$TC" wait-done --until close-ready --timeout 86400
    ```
 
-   The Command Center's banner shows an **"I'm done — close my day"** button all day. When the builder clicks it, this listener fires (`STATUS close-ready <date>`) — first re-run `date` and take the target date from the `STATUS` payload, not from memory (Date Discipline #3: this listener routinely fires hours after arming, sometimes across midnight), then **immediately run the `/close-day` skill for that payload date**, preserving mode (`-t` open → `close day -t`; real → real). Then close-day's own flow takes over (it clears `close_ready` when it writes the note). If the listener times out (12h) or errors, do nothing — the builder can still run `close day` by hand. If background tasks aren't available on this surface, skip arming it silently.
+   The Command Center's banner shows an **"I'm done — close my day"** button all day. When the builder clicks it, this listener fires (`STATUS close-ready <date>`) — first re-run `date` and take the target date from the `STATUS` payload, not from memory (Date Discipline #3: this listener routinely fires hours after arming, sometimes across midnight), then **immediately run the `/close-day` skill for that payload date**, preserving mode (`-t` open → `close day -t`; real → real). Then close-day's own flow takes over (it clears `close_ready` when it writes the note). If the listener times out (24h) or errors, do nothing — the builder can still run `close day` by hand. If background tasks aren't available on this surface, skip arming it silently.
 
 ### Step 9: Offer the midnight sweep (once)
 

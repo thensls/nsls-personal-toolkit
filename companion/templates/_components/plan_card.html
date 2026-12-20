@@ -52,4 +52,6 @@
             {% if lit and lock_mark %}disabled title="Use Top 3 or Bonus to bring it back"{% elif tip %}title="{{ tip }}"{% endif %}>{{ label }}</button>
     {% endfor %}
   </span>
+  {# Its own line under the task, so it never squeezes the title or the buttons. #}
+  {% if card.serves %}<span class="nsls-serves nsls-serves--line" title="Which priority or goal this task serves">serves → {{ card.serves }}</span>{% endif %}
 </div>

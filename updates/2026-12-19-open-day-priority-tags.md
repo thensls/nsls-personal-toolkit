@@ -21,7 +21,8 @@ a morning list said nothing about which goal each task moved.
   `serves → <priority> (<health>)`. Tags come from two places only: your
   optional `10-strategy/my-lop-map.md` ("task pattern → goal" lines, plus your
   own goals), and a task that spells out a priority's full name from lops.md.
-  Nothing is guessed, so untagged is normal. Tagging is done by
+  Nothing is guessed, so untagged is normal. The tag shows under each task
+  on the companion page and in the summary when you click Done. Tagging is done by
   `scripts/lop_tags.py`, not by Claude's judgement.
 - **A stale list gets fixed, not ignored.** If lops.md is more than 30 days
   old, Open Day re-syncs it from Airtable into a private cache (with your
