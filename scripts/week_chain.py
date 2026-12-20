@@ -3,8 +3,11 @@
 
 Prints one line and exits 0:
 
-    ASK <last-week-id> <this-week-id>   it's Monday, last week isn't closed,
-                                        and today's question hasn't been asked
+    ASK <last-week-id> <this-week-id> <plan|planned>
+                                        it's Monday, last week isn't closed,
+                                        and today's question hasn't been asked.
+                                        "planned": this week's note is already
+                                        status: confirmed, so skip open-week
     SKIP <reason>                       anything else
 
 "Closed" means ``02-weekly/<last-week-id>.md`` has ``status: closed`` in its
@@ -64,7 +67,8 @@ def decide(today: date, vault: Path) -> str:
     this = week_id(today)
     if frontmatter(vault / "02-weekly" / f"{last}.md").get("status", "").lower() == "closed":
         return "SKIP last-week-closed"
-    return f"ASK {last} {this}"
+    planned = frontmatter(vault / "02-weekly" / f"{this}.md").get("status", "").lower() in ("confirmed", "closed")
+    return f"ASK {last} {this} {'planned' if planned else 'plan'}"
 
 
 def main(argv: Optional[list] = None) -> int:

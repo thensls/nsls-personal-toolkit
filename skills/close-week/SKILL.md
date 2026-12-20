@@ -34,7 +34,9 @@ note is that Friday's `02-weekly/YYYY-[W]WW.md`, the id you were given. When
 you finish, hand back to `/open-week`, which open-day runs next.
 
 Calculate:
-- Saturday date = start of range (or day after last close-week)
+- Saturday date = start of range: the day after the last close-week, or, when
+  there's none, the Saturday six days before the Friday below (never derived
+  from today, so a Monday run doesn't produce a range that starts after it ends)
 - Friday date = today (or target Friday)
 - Date range string for display: "Mar 15 - Mar 21, 2026"
 

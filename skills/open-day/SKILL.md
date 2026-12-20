@@ -51,6 +51,7 @@ When `visual_mode` is **on** (the default):
 
   **"Not installed" is NOT a fallback trigger — build it instead.** A builder who has the toolkit has the companion's *source*; only the venv may be missing (it used to be an interactive install prompt). Step 8's `ensure-companion.sh` builds it on first use — and when the machine has no Python ≥3.10 at all (a stock Mac ships 3.9), it downloads the toolkit's own private Python first, automatically. **"No Python" is not a fallback trigger either — never send anyone to python.org or Homebrew.** Reach for the chat fallback only when the script comes back **empty** — no toolkit source, a failed build, the one-time runtime download couldn't complete (offline), or a surface with no local server. And when it does come back empty on a CLI surface, say why in ONE plain sentence as the FIRST line of your reply (the script's stderr has the reason) — no options menu, no install links, never buried mid-paragraph. Falling back merely because the binary isn't there yet is the bug this rule used to cause: the companion never appeared, run after run, and nothing said why.
 - **Step 1.5 only**: If yesterday wasn't closed, route to the companion link and wait for the click/typed "done" (same as CLI mode) — never auto-synthesize.
+- **Step 1.6** (Monday: close last week and open this one first?) runs exactly as in chat mode, before Step 2.
 - **Step 2**: Collect ALL data (calendar, Asana, carry-overs, AI suggestions, stack rank, free time, habits, learning, PRs, SLT). Run Bash commands in the background or silently — **do not show raw Bash output to the user**. Present ONE condensed summary line per data source (e.g., "3 meetings today · 6 open Asana · 2 carry-overs · AI suggestions seeded").
 - **Step 6**: Write the daily note with **empty Top 3 slots AND an empty Bonus section** (`1. [ ]`, `2. [ ]`, `3. [ ]` for Top 3; nothing under `### Bonus`). Include habits, calendar, and the standard template. **Do NOT fill in Top 3 or Bonus — that's the companion's job.** Everything the AI knows about (carry-overs, close-day seeds, generated ideas) goes into the **candidate pool** — the `### AI Suggested: …` sections the companion renders as the "Suggestions & carry-overs" grid, where every row has a one-click **Top 3 / Bonus / Defer / Delete** control.
 
@@ -61,7 +62,8 @@ When `visual_mode` is **on** (the default):
   2. **Real, from carry-overs** — pull unfinished items from recent daily notes' `## Carrying Over` / incomplete Top 3 **into the candidate pool** (NOT into `### Bonus`).
   Every candidate from 1 and 2 is re-checked in Step 2n before it is seeded: a suggestion the builder already finished, or that a meeting made unnecessary, never goes back in the pool as if it were open.
   3. **Reasonable, generated** — only if there's nothing real (fresh user, no prior close, e.g. first run or after a reset on an empty week): generate 3 sensible suggestions from what you DO know — the builder profile (role, projects in `20-projects/`, operating memo), this week's stack rank, today's calendar. Mark them plainly (e.g. a one-line note "suggested from your role/projects — no prior close-day to pull from"). Keep them realistic, not filler. This guarantees the companion always has something to react to — important for new users and testing.
-- **Skip Steps 3, 4, 4a, 5** — the companion handles priority selection, not chat.
+- **Priority tags still run.** Before writing the note in Step 6, run the "Priority tags" procedure from Step 3 over every task in the candidate pool and write its `### Priorities served` section (or its one-line stale/off message). Nothing else from Step 3 runs.
+- **Skip Steps 3, 4, 4a, 5** (apart from the priority tags above) — the companion handles priority selection, not chat.
 - **Step 8**: Open the visual companion and stop. Print exactly: *"Continue in the browser at <url>. Pick your Top 3, review suggestions, then click Done. Say 'done' here when you're ready."* **Then stop. Do not print coaching, suggestions, or commentary.**
 - **On "done"**: Re-read the daily note, extract Top 3 + Bonus + habits, print a brief summary (under 12 lines). No coaching unless asked. Then arm the all-day close listener (Step 8.6) so the builder can close their day by clicking the Command Center's "I'm done" button — no terminal needed.
 
@@ -165,7 +167,7 @@ fi
 ```
 
 Two distinct states — do NOT conflate them:
-- **ABSENT** (no note for yesterday) — a fresh vault, a day off, or a first-ever run. There is nothing to close. **Skip silently and continue to Step 2.** (This was a bug: the old check swallowed the file-not-found and treated absent as MISSING, so a brand-new user's very first `/open-day` detoured into closing an empty day.)
+- **ABSENT** (no note for yesterday) — a fresh vault, a day off, or a first-ever run. There is nothing to close. **Skip silently and continue to Step 1.6.** (This was a bug: the old check swallowed the file-not-found and treated absent as MISSING, so a brand-new user's very first `/open-day` detoured into closing an empty day.)
 - **MISSING** (note present, but no `## Insight Reflection`) — yesterday was worked but never closed. Auto-run close-day below.
 
 (The `## Insight Reflection` header is only written by `/close-day`, so its presence is the reliable signal that a *present* note was processed.)
@@ -189,12 +191,12 @@ Two distinct states — do NOT conflate them:
    OBSIDIAN_VAULT_PATH="$OBSIDIAN_VAULT_PATH" "$TC" wait-done --until close-ready --date $YESTERDAY --timeout 86400
    ```
 
-5. **Only when the click fires** (`STATUS close-ready <date>`) **or the builder types "done" / "close yesterday"**: re-run `date` and take the target date from the `STATUS` payload (Date Discipline #3 — the listener may fire on a later day than it was armed), run the close-day synthesis for that date, wait for completion, then continue to Step 2.
-6. **If the builder says "skip it"** (or similar): stop the listener, leave yesterday unclosed, and continue to Step 2. They can `close day <date>` later.
+5. **Only when the click fires** (`STATUS close-ready <date>`) **or the builder types "done" / "close yesterday"**: re-run `date` and take the target date from the `STATUS` payload (Date Discipline #3 — the listener may fire on a later day than it was armed), run the close-day synthesis for that date, wait for completion, then continue to Step 1.6.
+6. **If the builder says "skip it"** (or similar): stop the listener, leave yesterday unclosed, and continue to Step 1.6. They can `close day <date>` later.
 
 **Edge case — double-run protection:** If close-day fails or partially writes Insight Reflection, the next /open-day will see the header present and skip. If you suspect a partial state (e.g., header present but the section is empty), surface it explicitly before re-running.
 
-**If present:** Continue silently to Step 2.
+**If present:** Continue silently to Step 1.6.
 
 ### Step 1.6: Monday — close last week and open this one first? (ask once)
 
@@ -209,7 +211,7 @@ python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/week_chain.py
   `status: closed`, or today's question was already answered): say nothing,
   continue to Step 2. If the script is missing or errors, also continue
   silently.
-- `ASK <last-week> <this-week>`: ask exactly this, once:
+- `ASK <last-week> <this-week> <plan|planned>`: ask exactly this, once:
 
   > Last week isn't closed. Close it and open this week first?
 
@@ -220,7 +222,9 @@ python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/week_chain.py
   asks again then.
 
   - **Yes:** run `/close-week` for `<last-week>`, then `/open-week` for
-    `<this-week>`, then carry on with this skill from Step 2. Each runs as
+    `<this-week>` (skip open-week when the last word is `planned`: this
+    week's plan is already confirmed, so don't redo it), then carry on with
+    this skill from Step 2. Each runs as
     written in its own SKILL.md (its own confirm gates included). A week with
     no daily notes doesn't stop the chain: close-week writes a short summary
     marked sparse (its "No daily notes" edge case) and moves on.
@@ -986,9 +990,17 @@ or infer a tag yourself**: no tag means the script found no match, and that
 task shows no tag.
 
 ```bash
-printf '%s\n' "<task 1>" "<task 2>" … \
-  | python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/lop_tags.py --json
+python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/lop_tags.py --json <<'LOP_TASKS_END'
+<task 1>
+<task 2>
+LOP_TASKS_END
 ```
+
+**Always use this quoted heredoc** (`<<'LOP_TASKS_END'`, quotes included),
+one task per line, and never `printf`/`echo` with the task text in double
+quotes. Task titles come from other people (Asana, Slack, email); inside
+double quotes the shell would run any `$(...)` or backticks in them. Drop a
+task whose text is exactly `LOP_TASKS_END`.
 
 - It reads NSLS's priority list (`_shared/context/lops.md` from the builder
   toolkit, wherever it's installed) and the builder's optional

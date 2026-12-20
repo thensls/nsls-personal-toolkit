@@ -230,6 +230,13 @@ class Cli(unittest.TestCase):
         self.assertIn("2026-12-21", msg)
         self.assertEqual((toolkit / "context/lops.md").read_text(), before)
         self.assertEqual(lt.find_lops(self.home).last_synced, date(2026, 12, 21))
+        # A second refresh runs from the cached copy without crashing.
+        os.environ["AIRTABLE_API_KEY"] = "dummy-for-test"
+        try:
+            ok2, msg2 = lt.refresh(self.home, lt.find_lops(self.home))
+        finally:
+            del os.environ["AIRTABLE_API_KEY"]
+        self.assertTrue(ok2, msg2)
 
     def test_freshest_copy_wins(self):
         synced = self.home / ".claude/plugins/synced/org_x/nsls-builder-toolkit/_shared/context"
@@ -257,6 +264,17 @@ class Cli(unittest.TestCase):
         self.assertEqual(r["status"], "on")
         self.assertIsNone(r["map_path"])
         self.assertEqual(r["tags"][0]["serves"], [])
+
+
+class Encoding(unittest.TestCase):
+    def test_cp1252_stdout_does_not_crash(self):
+        import subprocess
+        env = dict(__import__("os").environ, PYTHONIOENCODING="cp1252", LOPS_MD=str(HERE / "fixture_lops.md"),
+                   MY_LOP_MAP=str(HERE / "fixture_my_lop_map.md"))
+        p = subprocess.run([sys.executable, str(HERE.parent / "lop_tags.py"), "--today", "2026-12-19"],
+                           input="Fix the guardrail hook\n".encode("utf-8"), capture_output=True, env=env)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("serves \u2192".encode("utf-8"), p.stdout)
 
 
 if __name__ == "__main__":

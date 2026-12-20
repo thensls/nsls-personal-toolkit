@@ -184,7 +184,9 @@ def refresh(home: Path, lops: Optional[Lops]) -> Tuple[bool, str]:
     work = cache_dir(home)
     (work / "scripts").mkdir(parents=True, exist_ok=True)
     (work / "context").mkdir(parents=True, exist_ok=True)
-    shutil.copy2(src, work / "scripts/sync_org_context.py")
+    dest = work / "scripts/sync_org_context.py"
+    if src.resolve() != dest.resolve():
+        shutil.copy2(src, dest)
     try:
         proc = subprocess.run(
             [sys.executable, str(work / "scripts/sync_org_context.py"), "--lops"],
@@ -422,6 +424,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--refresh", action="store_true",
                     help="re-sync lops.md from Airtable into the cache (needs AIRTABLE_API_KEY)")
     args = ap.parse_args(argv)
+
+    # Labels contain "→". On Windows a piped stdout uses the locale codepage
+    # (cp1252), which can't encode it, so force UTF-8 both ways.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
     if args.refresh:
         ok, msg = refresh(Path.home(), find_lops(Path.home(), args.lops or os.environ.get("LOPS_MD")))

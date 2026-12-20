@@ -33,11 +33,11 @@ class WeekChain(unittest.TestCase):
         self.assertEqual(wc.decide(date(2026, 12, 22), self.vault), "SKIP not-monday")
 
     def test_asks_when_last_week_missing(self):
-        self.assertEqual(wc.decide(MONDAY, self.vault), "ASK 2026-W51 2026-W52")
+        self.assertEqual(wc.decide(MONDAY, self.vault), "ASK 2026-W51 2026-W52 plan")
 
     def test_asks_when_last_week_open(self):
         self.weekly("2026-W51", "planning")
-        self.assertEqual(wc.decide(MONDAY, self.vault), "ASK 2026-W51 2026-W52")
+        self.assertEqual(wc.decide(MONDAY, self.vault), "ASK 2026-W51 2026-W52 plan")
 
     def test_skips_when_closed(self):
         self.weekly("2026-W51", "closed")
@@ -49,10 +49,18 @@ class WeekChain(unittest.TestCase):
 
     def test_no_carries_to_next_monday(self):
         (self.vault / "01-daily" / "2026-12-21.md").write_text("---\nweek_chain: no\n---\n")
-        self.assertEqual(wc.decide(date(2026, 12, 28), self.vault), "ASK 2026-W52 2026-W53")
+        self.assertEqual(wc.decide(date(2026, 12, 28), self.vault), "ASK 2026-W52 2026-W53 plan")
 
     def test_year_boundary(self):
-        self.assertEqual(wc.decide(date(2027, 1, 4), self.vault), "ASK 2026-W53 2027-W01")
+        self.assertEqual(wc.decide(date(2027, 1, 4), self.vault), "ASK 2026-W53 2027-W01 plan")
+
+    def test_this_week_already_planned(self):
+        self.weekly("2026-W52", "confirmed")
+        self.assertEqual(wc.decide(MONDAY, self.vault), "ASK 2026-W51 2026-W52 planned")
+
+    def test_this_week_draft_still_plans(self):
+        self.weekly("2026-W52", "draft")
+        self.assertEqual(wc.decide(MONDAY, self.vault), "ASK 2026-W51 2026-W52 plan")
 
     def test_crlf_frontmatter(self):
         (self.vault / "02-weekly" / "2026-W51.md").write_text("---\r\nstatus: closed\r\n---\r\n")
