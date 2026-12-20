@@ -44,6 +44,8 @@ export OBSIDIAN_VAULT_PATH="$("$TC" test-vault)"
 
 `test-vault` creates + seeds the vault (`~/.claude/local-plugins/nsls-personal-toolkit/companion-test-vault/`, gitignored) on first use and prints its path; it never overwrites existing notes. Every downstream step — data collection, writing the daily note, and the Step 8 `serve` — then targets the test vault automatically. The companion shows a gold **TEST** banner so it's unmistakable. (Calendar/Asana reads are still your real, read-only data; only what gets *written* is redirected.) `-t` composes with `-v` and `-r`. To clear the test day and start over, run `reset-day -t`.
 
+**In test mode, give the three helper scripts the test vault by name.** `scripts/week_chain.py`, `scripts/last_day.py` and `scripts/lop_tags.py` fall back to the vault in the toolkit's `.env` (the real one) when `$OBSIDIAN_VAULT_PATH` is empty, and an `export` does not survive from one Bash call to the next. So in a `-t` run, add `--vault "$("$TC" test-vault)"` to every call to those scripts. `week_chain.py --declined` writes a file, so without this a test-mode "no" would land in the real vault.
+
 **No collision with your real companion.** A test server is a fully separate instance — it binds its own port (**7788**, vs the real companion's **7777**) and writes its own pidfile (`.companion-test.pid`). So `open day -t` can never displace, stop, or be confused with a real `open day` already running. In Step 8, when in test mode, manage the companion with the `--test` flag (`"$TC" status --test`; `serve` auto-detects the test vault and picks 7788) and open the **7788** URL. Never run `"$TC" stop` (no flag) in test mode — that targets the real companion.
 
 There are two ways the ritual can run: with the **CLI companion** (the local Flask server, the default) or in **chat** (the fallback). `visual_mode` decides between them — on by default, `off` to stay in chat. The companion only runs on a CLI surface (Claude Code) where Bash can start a local server; on any surface that can't, the graceful fallback below finishes the ritual in chat.
@@ -387,7 +389,7 @@ Check if today's daily note already exists and contains AI suggestions from last
 
 Look for `### AI Suggested: Top 3` and `### AI Suggested: Delegate These` sections. If found, extract both — these are the AI's overnight strategic recommendations.
 
-**Suggestions stranded on a day you didn't work.** Close-day seeds *tomorrow's* note, so Friday's suggestions land in Saturday's. For each `SEEDED <date>` line from Step 1.5, read that note's `### AI Suggested: …` sections and add their items to today's candidate pool, as the last close's suggestions. Skip any that today's note already has (match on meaning), and leave the seeded note as it is. They get the same Step 2n re-check as everything else.
+**Suggestions stranded on a day you didn't work.** Close-day seeds *tomorrow's* note, so Friday's suggestions land in Saturday's. **Run `last_day.py` again now** if Step 1.5 closed a day in this run: that close has just seeded a note the first run couldn't see. For each `SEEDED <date>` line, read that note's `### AI Suggested: …` sections and add their items to today's candidate pool, as the last close's suggestions. Skip any that today's note already has (match on meaning), and leave the seeded note as it is. They get the same Step 2n re-check as everything else.
 
 **2f. This week's stack rank (if strategy layer active)**
 
@@ -519,7 +521,7 @@ Run the gate now, in order:
 1. Read `$OBSIDIAN_VAULT_PATH/50-reference/builder-profile.md`. If frontmatter does NOT contain `slt_member: true`, **skip this entire step (2k) and continue to Step 3.** Do not read `AIRTABLE_API_KEY`. Do not run any Bash command that references it. Do not attempt the call "just to see if it works."
 2. If the profile is missing or unreadable, treat that as `slt_member: false` and skip.
 3. Only if `slt_member: true`: check `$AIRTABLE_API_KEY` is non-empty. If empty, skip with a one-line note to the builder ("SLT integration enabled in profile but `AIRTABLE_API_KEY` is empty — run `/personal-setup` to add it"), then continue to Step 3.
-4. Check `BUILDER_NAME` is set (`grep -c '^BUILDER_NAME=.' ~/.claude/local-plugins/nsls-personal-toolkit/.env`). It is the builder's name as it appears in the SLT base's assignee field. If it's missing, skip with one line ("SLT actions skipped: add `BUILDER_NAME=<your name as it appears on SLT actions>` to the toolkit's `.env`") and continue to Step 3. Never run the query without it: an empty name matches every record.
+4. Work out whose actions to keep, the same way `/close-day` Step 1h does: the builder's **first name**, from `name:` in the builder profile you just read (its first word). A `BUILDER_NAME=` line in the toolkit's `.env` overrides it, for a builder whose assignee name on SLT actions differs. Put it on the command as `BUILDER_NAME="<first name>"` in front of `python3`. If the profile has no `name:` and `.env` has no `BUILDER_NAME`, skip with one line ("SLT actions skipped: your profile has no `name:`, so I can't tell which are yours") and continue to Step 3. Never run the query with an empty name: it matches every record.
 5. Only after all three checks pass, proceed to the query below. Use `source .env` (never inline `export KEY=value`) — see `CLAUDE.md` "Handling Secrets."
 
 - **Base:** `${SLT_BASE_ID}`
@@ -562,7 +564,7 @@ while True:
 # BUILDER_NAME would hand the builder everyone's open actions as their own.
 name = os.environ.get('BUILDER_NAME', '').strip()
 if not name:
-    raise SystemExit('BUILDER_NAME is not set in .env, so I cannot tell which SLT actions are yours')
+    raise SystemExit('No builder name was passed, so I cannot tell which SLT actions are yours')
 my_actions = [r for r in all_records if name in (r.get('fields', {}).get('fldmpu3lN0lrgrdSa') or '')]
 # Carry record IDs forward for Step 4a promotion.
 "

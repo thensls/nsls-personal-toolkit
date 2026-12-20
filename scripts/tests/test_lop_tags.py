@@ -306,6 +306,23 @@ class Cli(unittest.TestCase):
         self.assertIsNone(r["map_path"])
         self.assertEqual(r["tags"][0]["serves"], [])
 
+    def test_key_is_redacted_even_when_it_straddles_the_cut(self):
+        import os
+        key = "pat" + "K" * 40
+        self._fake_sync("sys.exit('x' * 180 + os.environ['AIRTABLE_API_KEY'])\n")
+        old = os.environ.get("AIRTABLE_API_KEY")
+        os.environ["AIRTABLE_API_KEY"] = key
+        try:
+            ok, msg = lt.refresh(self.home, lt.find_lops(self.home), date(2026, 12, 24))
+        finally:
+            if old is None:
+                del os.environ["AIRTABLE_API_KEY"]
+            else:
+                os.environ["AIRTABLE_API_KEY"] = old
+        self.assertFalse(ok)
+        self.assertNotIn("patK", msg)
+        self.assertNotIn("KKKK", msg)
+
     def test_map_found_through_env_file_vault(self):
         import os
         envf = self.home / lt.TOOLKIT_ENV

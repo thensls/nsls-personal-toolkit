@@ -3,7 +3,7 @@ date: 2026-12-20
 slug: open-day-last-worked-day
 skills_changed: [open-day]
 files_changed: 13
-cost_to_adopt: "0 min (SLT members: 1 min to add BUILDER_NAME)"
+cost_to_adopt: "0 min"
 breaking: false
 ---
 
@@ -32,9 +32,9 @@ to close a Saturday you never worked.
 - **One wording fix:** the step no longer says "auto-run close-day" a line
   before saying never to.
 - **Two small fixes.** The Management (Signal) section never ran, because its
-  settings were attached to the wrong half of a command. And for SLT members
-  with no `BUILDER_NAME` set, every open SLT action counted as theirs; that
-  section now skips with one line until the name is set.
+  settings were attached to the wrong half of a command. And for SLT members,
+  every open SLT action could count as theirs; open-day now picks them out by
+  the first name in your builder profile, the way close-day does.
 
 - **The skill no longer says it schedules focus blocks** in the companion
   flow, because it doesn't; calendar blocks are a chat-mode option only.
@@ -43,5 +43,4 @@ to close a Saturday you never worked.
 
 ## Cost to Adopt
 
-**0 min** for most. **SLT members:** add `BUILDER_NAME=<your name as it
-appears on SLT actions>` to the toolkit's `.env` to keep the SLT section.
+**0 min.** Nothing to do.

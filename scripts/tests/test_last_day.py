@@ -134,6 +134,17 @@ class LastDay(unittest.TestCase):
         self.assertFalse(ld.describe(PLANNED_EMPTY)["worked"])
         self.assertFalse(ld.describe(SEED)["worked"])
 
+    def test_obsidian_template_plan_counts_as_worked(self):
+        tpl = "# Day\n\n## Morning Check-in\n- Energy:\n- Top 3 priorities today:\n  1. Call the vendor\n  2.\n  3.\n\n## Work Log\n-\n"
+        self.assertTrue(ld.describe(tpl)["worked"])
+        self.assertFalse(ld.describe(tpl.replace("1. Call the vendor", "1."))["worked"])
+
+    def test_bonus_done_and_unplanned_count_as_worked(self):
+        for heading in ("### Bonus", "### Done", "### Unplanned", "### Deferred"):
+            with self.subTest(heading=heading):
+                self.assertTrue(ld.describe(PLANNED_EMPTY + f"\n{heading}\n- Sorted the inbox\n")["worked"])
+        self.assertFalse(ld.describe(PLANNED_EMPTY + "\n### Bonus\n\n### Done\n-\n")["worked"])
+
     def test_window_is_seven_days(self):
         self.note("2026-12-13", WORKED_OPEN)   # 8 days back
         self.assertIsNone(ld.look(MONDAY, self.vault)["last"])

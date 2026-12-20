@@ -15,8 +15,10 @@ Prints, for the 7 days before today:
                                 seeded, never worked, and still holds
                                 "### AI Suggested" items from the last close
 
-Worked means any of: ``status: active`` or ``closed``; a filled-in
-``### My Top 3`` line; a non-empty ``## Work Log`` bullet; a ``## Closing
+Worked means any of: ``status: active`` or ``closed``; a filled-in line under
+``### My Top 3``, ``### Bonus``, ``### Done``, ``### Deferred`` or
+``### Unplanned``; a filled-in line under the Obsidian template's ``- Top 3
+priorities today:``; a non-empty ``## Work Log`` bullet; a ``## Closing
 Note`` or ``## Insight Reflection``. A note with only seeded suggestions, or
 only ``status: planning`` and an empty plan, was not worked.
 
@@ -103,12 +105,29 @@ def has_heading(lines: List[str], heading: str) -> bool:
 def describe(text: str) -> dict:
     fm, body = split_note(text)
     status = fm.get("status", "").lower()
-    top3 = False
-    for line in section(body, "### My Top 3"):
-        m = re.match(r"^\s*\d+\.\s*(?:\[[ xX]\])?\s*(.*)$", line)
-        if m and m.group(1).strip():
-            top3 = True
-            break
+    item = re.compile(r"^\s*(?:\d+\.|[-*])\s*(?:\[[ xX]\])?\s*(.*)$")
+
+    def filled(lines: List[str]) -> bool:
+        for line in lines:
+            m = item.match(line)
+            if m and m.group(1).strip():
+                return True
+        return False
+
+    top3 = any(filled(section(body, h)) for h in
+               ("### My Top 3", "### Bonus", "### Done", "### Deferred", "### Unplanned"))
+    if not top3:
+        # The Obsidian daily-note template: "- Top 3 priorities today:" with
+        # indented "1." lines under it, and no "### My Top 3" heading.
+        for i, line in enumerate(body):
+            if line.strip().lower().startswith("- top 3 priorities today"):
+                rest = []
+                for nxt in body[i + 1:]:
+                    if not nxt.startswith((" ", "\t")) or not nxt.strip():
+                        break
+                    rest.append(nxt)
+                top3 = filled(rest)
+                break
     worklog = any(re.match(r"^\s*[-*]\s+\S", l) for l in section(body, "## Work Log"))
     reflected = has_heading(body, "## Insight Reflection")
     worked = (status in ("active", "closed") or top3 or worklog or reflected
