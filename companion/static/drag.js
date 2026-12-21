@@ -208,6 +208,10 @@
   document.addEventListener("change", (e) => {
     const input = e.target.closest && e.target.closest(".nsls-tcard-title");
     if (!input) return;
+    // A suggestion keeps its old title until the save succeeds: the reply
+    // re-renders the plan, and a refused edit must leave the buttons acting
+    // on the task that is really in the note.
+    if (input.matches(".nsls-tcard-title--pool")) return;
     const card = input.closest("[data-drag-item]");
     if (card && input.value.trim()) card.dataset.text = input.value.trim();
   });
@@ -244,6 +248,7 @@
     if (e.target.matches && e.target.matches("textarea.nsls-tcard-title")) fitTitles(e.target.parentNode);
   });
   document.addEventListener("keydown", (e) => {
+    if (e.isComposing || e.keyCode === 229) return;  // Enter picking an IME candidate
     if (e.key === "Enter" && e.target.matches && e.target.matches("textarea.nsls-tcard-title")) {
       e.preventDefault();
       e.target.blur();
@@ -253,6 +258,10 @@
   // htmx.ajax requests carry no hx-on handler — surface their errors too.
   document.addEventListener("htmx:responseError", (e) => {
     const src = e.detail && e.detail.elt;
+    if (src && src.matches && src.matches(".nsls-tcard-title--pool")) {
+      const card = src.closest("[data-drag-item]");
+      if (card) { src.value = card.dataset.text; fitTitles(card); }
+    }
     if (src && src.closest && src.closest("[data-drag-item]") &&
         typeof window.__toolkitErrorToast === "function") {
       window.__toolkitErrorToast(e);

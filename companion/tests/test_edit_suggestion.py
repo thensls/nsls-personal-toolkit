@@ -81,3 +81,44 @@ def test_a_long_suggestion_can_be_taken(client_with_today):
     assert f"1. [ ] {long}" in _note(vault).read_text()
     assert client.post("/plan-action", data={"text": long, "action": "defer"}).status_code == 200
     assert client.post("/plan-action", data={"text": "x" * 501, "action": "defer"}).status_code == 400
+
+
+def test_edit_keeps_the_hidden_context_and_leaves_end_of_day_alone(client_with_today):
+    client, vault = client_with_today
+    _note(vault).write_text(NOTE.replace("2. Call Sam\n", "2. Call Sam — he asked Dec 17 <!--e:0.5-->\n")
+                            + "## End of Day\n### AI Suggested: Tomorrow's Top 3\n1. Call Sam — tomorrow\n")
+    assert client.post("/set-suggestion", data={"old": "Call Sam", "text": "Ring Sam"}).status_code == 200
+    md = _note(vault).read_text()
+    assert "2. Ring Sam — he asked Dec 17 <!--e:0.5-->\n" in md
+    assert "1. Call Sam — tomorrow\n" in md
+
+
+def test_edit_refuses_a_title_another_suggestion_has(client_with_today):
+    client, vault = client_with_today
+    _note(vault).write_text(NOTE)
+    resp = client.post("/set-suggestion", data={"old": "Call Sam", "text": "write the page"})
+    assert resp.status_code == 409
+    assert _note(vault).read_text() == NOTE
+
+
+def test_bracketed_title_keeps_its_done_mark(client_with_today):
+    client, vault = client_with_today
+    _note(vault).write_text(NOTE)
+    html = client.post("/set-suggestion",
+                       data={"old": "Call Sam", "text": "[[Weekly review]]"}).get_data(as_text=True)
+    assert ">Weekly review</textarea>" in html
+    assert "- Weekly review\n" in _note(vault).read_text()
+
+
+def test_title_the_page_would_hide_is_refused(client_with_today):
+    client, vault = client_with_today
+    _note(vault).write_text(NOTE)
+    assert client.post("/set-suggestion", data={"old": "Call Sam", "text": "Task list tidy"}).status_code == 400
+
+
+def test_typed_set_aside_task_is_read_only(client_with_today):
+    client, vault = client_with_today
+    _note(vault).write_text(NOTE + "### Deferred\n- My own typed task\n")
+    html = client.get("/").get_data(as_text=True)
+    box = html[html.index("My own typed task</textarea>") - 600:html.index("My own typed task</textarea>")]
+    assert "readonly" in box.split("<textarea")[-1]
