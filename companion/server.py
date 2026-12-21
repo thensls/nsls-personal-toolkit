@@ -383,19 +383,29 @@ _MAX_TASK_TEXT = 500
 
 
 def _rename_ai_suggestion(md: str, old: str, new: str) -> tuple[str, bool]:
-    """Retitle the `### AI Suggested: …` line(s) whose displayed text is `old`.
+    """Retitle the Morning Check-in `### AI Suggested: …` line(s) shown as `old`.
 
-    Keeps the list number and any `<!--…-->` markers (the carried estimate).
-    Returns the new markdown and whether a line was found.
+    Only the visible title changes: the list number, the context after a
+    spaced dash and any `<!--…-->` markers (the carried estimate) are kept.
+    A near-duplicate line the pool had folded into this card (same
+    `_norm_suggestion` key) is retitled with it, so it doesn't reappear as a
+    second card. Lines outside Morning Check-in (tomorrow's suggestions under
+    End of Day) are never touched. Returns the markdown and whether a line
+    was found.
     """
+    old_key = _norm_suggestion(old)
     out: list[str] = []
+    in_morning = False
     in_ai = False
     found = False
     for line in md.splitlines(keepends=True):
         stripped = line.strip()
-        if _AI_SUGGEST_HEADING_RE.match(stripped):
+        if stripped.startswith("## "):
+            in_morning = stripped == "## Morning Check-in"
+            in_ai = False
+        elif in_morning and _AI_SUGGEST_HEADING_RE.match(stripped):
             in_ai = True
-        elif stripped.startswith(("### ", "## ")):
+        elif stripped.startswith("### "):
             in_ai = False
         elif in_ai:
             m = _AI_ITEM_LEAD_RE.match(line.rstrip("\r\n"))
@@ -403,10 +413,13 @@ def _rename_ai_suggestion(md: str, old: str, new: str) -> tuple[str, bool]:
                 body = m.group(1)
                 raw_text, _ = _strip_est(body)
                 raw_text = _CLAUDE_EST_RE.sub("", raw_text)
-                if _clean_ai_item(raw_text) == old:
+                shown = _clean_ai_item(raw_text)
+                if shown and (shown == old or _norm_suggestion(shown) == old_key):
+                    parts = re.split(r"(\s+[—–-]\s+)", raw_text.strip(), maxsplit=1)
+                    tail = "".join(parts[1:])
                     markers = "".join(re.findall(r"\s*<!--.*?-->", body))
                     eol = line[len(line.rstrip("\r\n")):]
-                    line = line[:m.start(1)] + new + markers + eol
+                    line = line[:m.start(1)] + new + tail + markers + eol
                     found = True
         out.append(line)
     return "".join(out), found
@@ -2910,23 +2923,45 @@ def create_app(vault_path: str) -> Flask:
             return ("text must be a single line", 400)
         # A spaced dash starts the hidden context on a suggestion line, so a
         # title typed with one would lose its tail on the next read.
-        new = _clean_ai_item(re.sub(r"\s+[—–-]\s+", ", ", new))
+        new = re.sub(r"\s+[—–-]\s+", ", ", new)
+        # Clean until it stops changing, so the title reads back from the note
+        # exactly as stored (a `[[link]]` loses one bracket pair per read) and
+        # a done / deferred mark still matches it.
+        for _ in range(5):
+            cleaned = _clean_ai_item(new)
+            if cleaned == new:
+                break
+            new = cleaned
         if not old or not new or len(new) > _MAX_TASK_TEXT:
             return (f"That line is empty or longer than {_MAX_TASK_TEXT} characters", 400)
+        if new.lower().startswith(("item ", "highest-impact item", "task")):
+            return ("A suggestion can't start with \"task\" or \"item\": the page hides those lines.", 400)
 
         today = _target_date()
         note_path = app.config["VAULT_PATH"] / "01-daily" / f"{today}.md"
         _ensure_daily_note_scaffold(note_path)
-        found = {"ok": old == new}
+        found = {"ok": old == new, "clash": False}
 
         def update(existing: str) -> str:
             if old == new:
+                return existing
+            morning = parse_daily_note_sections(existing).get("Morning Check-in", "")
+            # A title the page would fold into another row, or bury as already
+            # dealt with this week, would save and then vanish: refuse it.
+            new_key, old_key = _norm_suggestion(new), _norm_suggestion(old)
+            others = {_norm_suggestion(i["text"]) for i in _extract_ai_suggestions(morning)} - {old_key}
+            marked = set()
+            for head in ("Done", "Deleted", "Deferred", "Dismissed"):
+                marked |= {_norm_suggestion(t) for t in _extract_subsection_items(morning, head)}
+            if new_key != old_key and (
+                    new_key in others or new_key in marked - {old_key}
+                    or new_key in _recent_dispositions(app.config["VAULT_PATH"], today)):
+                found["clash"] = True
                 return existing
             md, ok = _rename_ai_suggestion(existing, old, new)
             if not ok:
                 return existing
             found["ok"] = True
-            morning = parse_daily_note_sections(md).get("Morning Check-in", "")
             # A row marked done / deferred / deleted is matched by its exact
             # text, so the mark follows the new title.
             for head in ("Done", "Deleted", "Deferred", "Dismissed"):
@@ -2936,9 +2971,12 @@ def create_app(vault_path: str) -> Flask:
             return md
 
         safe_modify(note_path, update)
+        if found["clash"]:
+            return ("Another task already has that title, or one like it was "
+                    "finished or deleted this week.", 409)
         if not found["ok"]:
-            return ("This one is carried over from an earlier day, so it can't be "
-                    "edited here. Put it in Top 3 or Bonus, then rename it.", 409)
+            return ("This one can't be edited here. Put it in Top 3 or Bonus, "
+                    "then rename it.", 409)
         broadcast(f"01-daily/{today}.md")
         daily_md = note_path.read_text(encoding="utf-8")
         morning = parse_daily_note_sections(daily_md).get("Morning Check-in", "")

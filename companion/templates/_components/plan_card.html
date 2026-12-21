@@ -32,10 +32,13 @@
      so each card then carries its new one. #}
   <textarea class="nsls-tcard-title nsls-tcard-title--pool{% if set_aside %} is-done{% endif %}" name="text" rows="1"
             autocomplete="off" aria-label="Suggestion"
-            hx-post="/set-suggestion"
+            {# Only a line in today's suggestion lists can be retitled here. A
+               carry-over or a task you typed and set aside has no such line. #}
+            {% if not src.startswith('AI') %}readonly title="Put it in Top 3 or Bonus to rename it"
+            {% else %}hx-post="/set-suggestion"
             hx-vals='{{ {"old": card.text} | tojson }}'
             hx-trigger="change"
-            hx-on:htmx:response-error="window.__toolkitErrorToast(event)">{{ card.text }}</textarea>
+            hx-on:htmx:response-error="window.__toolkitErrorToast(event)"{% endif %}>{{ card.text }}</textarea>
   {% else %}
   <input type="text" class="nsls-tcard-title" name="text" value="{{ card.text }}" autocomplete="off"
          aria-label="Task title" title="{{ card.text }}"
