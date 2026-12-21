@@ -14,11 +14,17 @@
      data-est="{{ '%g'|format(card.est) if card.est else '' }}">
   <span class="nsls-grip" title="Drag to move" aria-hidden="true">⋮⋮</span>
   {% if lane == 'pool' %}
-  <span class="nsls-tcard-text">
-    <span class="nsls-row-text{% if set_aside %} is-done{% endif %}" title="{{ card.text }}">{{ card.text }}</span>
-    {% if card.est %}<span class="nsls-tcard-meta" style="color:var(--nsls-teal)">~{{ '%g'|format(card.est) }}h left</span>{% endif %}
-    {% if card.source %}<span class="nsls-tcard-meta">{{ card.source }}</span>{% endif %}
-  </span>
+  {# Editable like a Top 3 title. The old title rides along from render time;
+     the reply is the whole plan, so each card then carries its new one. #}
+  <input type="text" class="nsls-tcard-title" name="text" value="{{ card.text }}" autocomplete="off"
+         aria-label="Suggestion" title="{{ card.text }}"
+         {% if set_aside %}style="text-decoration: line-through; opacity: .6"{% endif %}
+         hx-post="/set-suggestion"
+         hx-vals='{{ {"old": card.text} | tojson }}'
+         hx-trigger="change"
+         hx-on:htmx:response-error="window.__toolkitErrorToast(event)">
+  {% if card.est %}<span class="nsls-tcard-meta" style="color:var(--nsls-teal)">~{{ '%g'|format(card.est) }}h left</span>{% endif %}
+  {% if card.source %}<span class="nsls-tcard-meta">{{ card.source }}</span>{% endif %}
   {% else %}
   <input type="text" class="nsls-tcard-title" name="text" value="{{ card.text }}" autocomplete="off"
          aria-label="Task title" title="{{ card.text }}"

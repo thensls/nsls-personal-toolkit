@@ -376,6 +376,42 @@ _AI_SUGGEST_HEADING_RE = re.compile(
 _AI_ITEM_LEAD_RE = re.compile(r"^\s*\d+\.\s+(.*)$")
 
 
+# Longest task or suggestion line the companion accepts. Open-day writes each
+# suggestion with its evidence in a trailing parenthetical, and those run well
+# past 256 characters; a shorter cap made such a row refuse every button.
+_MAX_TASK_TEXT = 500
+
+
+def _rename_ai_suggestion(md: str, old: str, new: str) -> tuple[str, bool]:
+    """Retitle the `### AI Suggested: …` line(s) whose displayed text is `old`.
+
+    Keeps the list number and any `<!--…-->` markers (the carried estimate).
+    Returns the new markdown and whether a line was found.
+    """
+    out: list[str] = []
+    in_ai = False
+    found = False
+    for line in md.splitlines(keepends=True):
+        stripped = line.strip()
+        if _AI_SUGGEST_HEADING_RE.match(stripped):
+            in_ai = True
+        elif stripped.startswith(("### ", "## ")):
+            in_ai = False
+        elif in_ai:
+            m = _AI_ITEM_LEAD_RE.match(line.rstrip("\r\n"))
+            if m:
+                body = m.group(1)
+                raw_text, _ = _strip_est(body)
+                raw_text = _CLAUDE_EST_RE.sub("", raw_text)
+                if _clean_ai_item(raw_text) == old:
+                    markers = "".join(re.findall(r"\s*<!--.*?-->", body))
+                    eol = line[len(line.rstrip("\r\n")):]
+                    line = line[:m.start(1)] + new + markers + eol
+                    found = True
+        out.append(line)
+    return "".join(out), found
+
+
 def _clean_ai_item(raw: str) -> str:
     text = raw.strip()
     # Strip a leading checkbox — an AI-suggested line is NOT a task, but
@@ -2288,8 +2324,8 @@ def create_app(vault_path: str) -> Flask:
         text = request.form.get("text", "").rstrip()
         if not text:
             return ("", 204)  # empty add — nothing to do
-        if "\n" in text or "\r" in text or len(text) > 256:
-            return ("text must be a single line ≤256 chars", 400)
+        if "\n" in text or "\r" in text or len(text) > _MAX_TASK_TEXT:
+            return (f"text must be a single line ≤{_MAX_TASK_TEXT} chars", 400)
         today = _target_date()
         note_path = app.config["VAULT_PATH"] / "01-daily" / f"{today}.md"
         _ensure_daily_note_scaffold(note_path)
@@ -2374,8 +2410,8 @@ def create_app(vault_path: str) -> Flask:
         if index < 0 or index > 99:
             return ("index out of bounds", 400)
         text = request.form.get("text", "").rstrip()
-        if "\n" in text or "\r" in text or len(text) > 256:
-            return ("text must be a single line ≤256 chars", 400)
+        if "\n" in text or "\r" in text or len(text) > _MAX_TASK_TEXT:
+            return (f"text must be a single line ≤{_MAX_TASK_TEXT} chars", 400)
 
         today = _target_date()
         note_path = app.config["VAULT_PATH"] / "01-daily" / f"{today}.md"
@@ -2608,8 +2644,8 @@ def create_app(vault_path: str) -> Flask:
             return ("invalid destination", 400)
         if view not in ("plan", "command"):
             return ("invalid view", 400)
-        if not text or "\n" in text or "\r" in text or len(text) > 256:
-            return ("invalid text", 400)
+        if not text or "\n" in text or "\r" in text or len(text) > _MAX_TASK_TEXT:
+            return (f"That line is empty or longer than {_MAX_TASK_TEXT} characters", 400)
         position: int | None = None
         pos_raw = (request.form.get("position") or "").strip()
         if pos_raw:
@@ -2744,8 +2780,8 @@ def create_app(vault_path: str) -> Flask:
         text = (request.form.get("text") or "").strip()
         if action not in {"pri", "bonus", "done", "delete", "defer"}:
             return ("invalid action", 400)
-        if not text or "\n" in text or "\r" in text or len(text) > 256:
-            return ("invalid text", 400)
+        if not text or "\n" in text or "\r" in text or len(text) > _MAX_TASK_TEXT:
+            return (f"That line is empty or longer than {_MAX_TASK_TEXT} characters", 400)
         # Carried time estimate (suggestion rows pass the prior day's remaining
         # estimate) — pre-fills the taken item's estimate field.
         est_raw = (request.form.get("est") or "").strip()
@@ -2860,6 +2896,56 @@ def create_app(vault_path: str) -> Flask:
         plan = _build_plan_context(daily_md, app.config["VAULT_PATH"], today, top_3, bonus_items)
         return render_template("_components/plan_your_day.html", plan=plan)
 
+    @app.route("/set-suggestion", methods=["POST"])
+    def set_suggestion():
+        """Retitle a suggestion on Plan-your-day, in today's note.
+
+        Only lines under today's `### AI Suggested: …` headings can be edited
+        here; a carry-over read from an earlier day's note has no line to
+        change. Returns the plan partial, so every card posts its new title.
+        """
+        old = (request.form.get("old") or "").strip()
+        new = (request.form.get("text") or "").strip()
+        if "\n" in new or "\r" in new:
+            return ("text must be a single line", 400)
+        # A spaced dash starts the hidden context on a suggestion line, so a
+        # title typed with one would lose its tail on the next read.
+        new = _clean_ai_item(re.sub(r"\s+[—–-]\s+", ", ", new))
+        if not old or not new or len(new) > _MAX_TASK_TEXT:
+            return (f"That line is empty or longer than {_MAX_TASK_TEXT} characters", 400)
+
+        today = _target_date()
+        note_path = app.config["VAULT_PATH"] / "01-daily" / f"{today}.md"
+        _ensure_daily_note_scaffold(note_path)
+        found = {"ok": old == new}
+
+        def update(existing: str) -> str:
+            if old == new:
+                return existing
+            md, ok = _rename_ai_suggestion(existing, old, new)
+            if not ok:
+                return existing
+            found["ok"] = True
+            morning = parse_daily_note_sections(md).get("Morning Check-in", "")
+            # A row marked done / deferred / deleted is matched by its exact
+            # text, so the mark follows the new title.
+            for head in ("Done", "Deleted", "Deferred", "Dismissed"):
+                if old in _extract_subsection_items(morning, head):
+                    md = _remove_from_subsection(md, head, old)
+                    md = _add_to_subsection(md, head, new)
+            return md
+
+        safe_modify(note_path, update)
+        if not found["ok"]:
+            return ("This one is carried over from an earlier day, so it can't be "
+                    "edited here. Put it in Top 3 or Bonus, then rename it.", 409)
+        broadcast(f"01-daily/{today}.md")
+        daily_md = note_path.read_text(encoding="utf-8")
+        morning = parse_daily_note_sections(daily_md).get("Morning Check-in", "")
+        plan = _build_plan_context(daily_md, app.config["VAULT_PATH"], today,
+                                   _extract_top_3(morning), _extract_bonus(morning))
+        return render_template("_components/plan_your_day.html", plan=plan)
+
     def _set_morning_item(heading: str, broadcast_label: str, rerender_partial: bool = False,
                           max_index: int = 9):
         try:
@@ -2869,8 +2955,8 @@ def create_app(vault_path: str) -> Flask:
         if index < 0 or index > max_index:
             return ("index out of bounds", 400)
         text = request.form.get("text", "").rstrip()
-        if "\n" in text or "\r" in text or len(text) > 256:
-            return ("text must be a single line ≤256 chars", 400)
+        if "\n" in text or "\r" in text or len(text) > _MAX_TASK_TEXT:
+            return (f"text must be a single line ≤{_MAX_TASK_TEXT} chars", 400)
 
         today = _target_date()
         note_path = app.config["VAULT_PATH"] / "01-daily" / f"{today}.md"
@@ -3084,8 +3170,8 @@ def create_app(vault_path: str) -> Flask:
         if index < 0 or index > 9:
             return ("index out of bounds", 400)
         text = request.form.get("text", "").rstrip()
-        if "\n" in text or "\r" in text or len(text) > 256:
-            return ("text must be a single line <= 256 chars", 400)
+        if "\n" in text or "\r" in text or len(text) > _MAX_TASK_TEXT:
+            return (f"text must be a single line <= {_MAX_TASK_TEXT} chars", 400)
         path = app.config["VAULT_PATH"] / "02-weekly" / f"{week_of}.md"
         if not path.exists():
             return ("weekly note not found", 404)
