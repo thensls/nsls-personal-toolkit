@@ -93,7 +93,7 @@ def test_taking_suggestion_without_est_writes_no_marker(client):
 def test_plan_page_shows_carried_estimate(client):
     c, _ = client
     html = c.get("/?mode=coach-morning").get_data(as_text=True)
-    assert "~2.5h left" in html
+    assert ">2.5h</span>" in html
     # and the card hands the estimate to its take-buttons and drags
     assert 'data-est="2.5"' in html
 

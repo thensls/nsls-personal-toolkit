@@ -236,3 +236,24 @@ html[data-theme="dark"] .nsls-coaching { border-color: var(--nsls-hairline); bor
 html[data-theme="dark"] .nsls-open-next { color: var(--nsls-on-gold); }
 html[data-theme="dark"] .nsls-closing-overlay { background: rgba(0, 0, 0, 0.5); }
 html[data-theme="dark"] .nsls-closing-card { box-shadow: 0 24px 60px -20px rgba(0,0,0,0.9); border: 1px solid var(--nsls-disc-empty); border-top: 4px solid var(--nsls-gold); }
+
+
+/* Suggestion rows on Plan-your-day: kind symbol, hours left, then a small bold
+   title that wraps, so the whole line is readable without hovering. */
+.nsls-tcard-kind { flex: none; width: 1.2rem; text-align: center; font-size: 0.8rem; line-height: 1; color: #8592A3; cursor: help; }
+.nsls-tcard-hrs { flex: none; width: 2.6rem; text-align: right; font-size: 0.72rem; color: var(--nsls-teal); font-variant-numeric: tabular-nums; }
+.nsls-tcard-title--pool {
+  font-size: 0.72rem; font-weight: 700; line-height: 1.35; padding: 0.2rem 0.35rem;
+  resize: none; overflow: hidden; field-sizing: content; min-height: 1.5rem;
+  white-space: pre-wrap; overflow-wrap: break-word;
+}
+.nsls-tcard-title--pool.is-done { text-decoration: line-through; opacity: 0.6; }
+.nsls-pool-head {
+  display: flex; align-items: center; gap: 0.7rem; padding: 0 0.65rem 0 calc(0.4rem + 1px);
+  font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; color: #8592A3;
+}
+.nsls-pool-head span:nth-child(1) { width: 1rem; flex: none; }
+.nsls-pool-head span:nth-child(2) { width: 1.2rem; flex: none; }
+.nsls-pool-head span:nth-child(3) { width: 2.6rem; flex: none; text-align: right; white-space: nowrap; }
+.nsls-pool-head span:nth-child(4) { padding-left: 0.35rem; }
+html[data-theme="dark"] .nsls-tcard-kind, html[data-theme="dark"] .nsls-pool-head { color: #8A99AB; }

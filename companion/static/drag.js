@@ -229,6 +229,27 @@
     }
   });
 
+  // Suggestion titles are textareas so a long line wraps. Grow each to fit
+  // its text (for browsers without field-sizing), and let Enter save.
+  function fitTitles(root) {
+    (root || document).querySelectorAll("textarea.nsls-tcard-title").forEach((el) => {
+      el.style.height = "auto";
+      el.style.height = el.scrollHeight + 2 + "px";
+    });
+  }
+  document.addEventListener("DOMContentLoaded", () => fitTitles());
+  document.addEventListener("htmx:afterSettle", () => fitTitles());
+  window.addEventListener("resize", () => fitTitles());
+  document.addEventListener("input", (e) => {
+    if (e.target.matches && e.target.matches("textarea.nsls-tcard-title")) fitTitles(e.target.parentNode);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches && e.target.matches("textarea.nsls-tcard-title")) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+
   // htmx.ajax requests carry no hx-on handler — surface their errors too.
   document.addEventListener("htmx:responseError", (e) => {
     const src = e.detail && e.detail.elt;
