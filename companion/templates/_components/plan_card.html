@@ -14,17 +14,28 @@
      data-est="{{ '%g'|format(card.est) if card.est else '' }}">
   <span class="nsls-grip" title="Drag to move" aria-hidden="true">⋮⋮</span>
   {% if lane == 'pool' %}
-  {# Editable like a Top 3 title. The old title rides along from render time;
-     the reply is the whole plan, so each card then carries its new one. #}
-  <input type="text" class="nsls-tcard-title" name="text" value="{{ card.text }}" autocomplete="off"
-         aria-label="Suggestion" title="{{ card.text }}"
-         {% if set_aside %}style="text-decoration: line-through; opacity: .6"{% endif %}
-         hx-post="/set-suggestion"
-         hx-vals='{{ {"old": card.text} | tojson }}'
-         hx-trigger="change"
-         hx-on:htmx:response-error="window.__toolkitErrorToast(event)">
-  {% if card.est %}<span class="nsls-tcard-meta" style="color:var(--nsls-teal)">~{{ '%g'|format(card.est) }}h left</span>{% endif %}
-  {% if card.source %}<span class="nsls-tcard-meta">{{ card.source }}</span>{% endif %}
+  {# One narrow column each for what kind of suggestion this is (a symbol,
+     explained on hover) and the hours left, so the title gets the room. #}
+  {% set src = card.source or '' %}
+  {% if 'Top 3' in src %}{% set sym, tip = '★', 'Strong contender: one of Claude\'s top picks' %}
+  {% elif 'Waiting' in src %}{% set sym, tip = '🕒', 'Waiting on someone else' %}
+  {% elif 'already done' in src %}{% set sym, tip = '✓', 'Looks already done' %}
+  {% elif 'Possibly' in src %}{% set sym, tip = '?', 'May no longer be needed' %}
+  {% elif 'Delegate' in src %}{% set sym, tip = '→', 'Could be handed to someone else' %}
+  {% elif src.startswith('from ') %}{% set sym, tip = '↩', 'Carried over ' ~ src %}
+  {% elif src %}{% set sym, tip = '☆', 'Other candidate' %}
+  {% else %}{% set sym, tip = '·', 'Typed by you' %}{% endif %}
+  <span class="nsls-tcard-kind" title="{{ tip }}{% if src %} ({{ src }}){% endif %}" aria-label="{{ tip }}">{{ sym }}</span>
+  <span class="nsls-tcard-hrs" title="Estimated hours left">{{ ('%g'|format(card.est)) ~ 'h' if card.est else '' }}</span>
+  {# Editable like a Top 3 title, and it wraps so the whole line is readable.
+     The old title rides along from render time; the reply is the whole plan,
+     so each card then carries its new one. #}
+  <textarea class="nsls-tcard-title nsls-tcard-title--pool{% if set_aside %} is-done{% endif %}" name="text" rows="1"
+            autocomplete="off" aria-label="Suggestion"
+            hx-post="/set-suggestion"
+            hx-vals='{{ {"old": card.text} | tojson }}'
+            hx-trigger="change"
+            hx-on:htmx:response-error="window.__toolkitErrorToast(event)">{{ card.text }}</textarea>
   {% else %}
   <input type="text" class="nsls-tcard-title" name="text" value="{{ card.text }}" autocomplete="off"
          aria-label="Task title" title="{{ card.text }}"

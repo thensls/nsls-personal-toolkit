@@ -33,7 +33,7 @@ def test_edit_rewrites_the_line_and_keeps_its_estimate(client_with_today):
     resp = client.post("/set-suggestion",
                        data={"old": "Write the page (plan #3)", "text": "Check the page numbers"})
     assert resp.status_code == 200
-    assert 'value="Check the page numbers"' in resp.get_data(as_text=True)
+    assert '>Check the page numbers</textarea>' in resp.get_data(as_text=True)
     md = _note(vault).read_text()
     assert "1. Check the page numbers <!--e:1.5-->\n" in md
     assert "Write the page" not in md
@@ -54,7 +54,7 @@ def test_spaced_dash_in_a_new_title_is_kept_as_text(client_with_today):
     _note(vault).write_text(NOTE)
     html = client.post("/set-suggestion",
                        data={"old": "Call Sam", "text": "Call Sam — about Friday"}).get_data(as_text=True)
-    assert 'value="Call Sam, about Friday"' in html
+    assert '>Call Sam, about Friday</textarea>' in html
 
 
 def test_edit_refuses_a_line_that_is_not_in_todays_suggestions(client_with_today):

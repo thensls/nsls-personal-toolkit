@@ -45,6 +45,7 @@
     <div class="nsls-lane-head"><span>Suggestions &amp; carry-overs</span></div>
     {% if pool %}
     <div class="nsls-lane-stack">
+      <div class="nsls-pool-head" aria-hidden="true"><span></span><span></span><span>hrs left</span><span>task</span></div>
       {% for s in pool %}
         {% with card=s, lane='pool' %}{% include "_components/plan_card.html" %}{% endwith %}
       {% endfor %}
