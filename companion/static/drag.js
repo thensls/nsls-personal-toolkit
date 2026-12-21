@@ -186,12 +186,35 @@
   });
 
   // ---- Plan-your-day destination buttons ----------------------------------
+  let heldPill = null;
+  document.addEventListener("htmx:afterSettle", (e) => {
+    const cfg = e.detail && e.detail.requestConfig;
+    if (!heldPill || !cfg || cfg.path !== "/set-suggestion") return;
+    const held = heldPill;
+    heldPill = null;
+    if (!e.detail.successful) return;  // refused edit: the toast says why
+    for (const c of document.querySelectorAll('[data-drag-item][data-lane="pool"]')) {
+      if (c.dataset.text !== held.title) continue;
+      const b = c.querySelector('[data-plan-pill="' + held.act + '"]');
+      if (b && !b.disabled) b.click();
+      return;
+    }
+  });
+  document.addEventListener("htmx:responseError", () => { heldPill = null; });
   document.addEventListener("click", (e) => {
     const btn = e.target.closest && e.target.closest("[data-plan-pill]");
     if (!btn || btn.disabled) return;
     const card = btn.closest("[data-drag-item]");
     if (!card) return;
     const act = btn.dataset.planPill;
+    // Edited the title, then clicked a button before the save came back:
+    // hold the click and replay it on the re-rendered card, so it acts on
+    // the new title and not on the one being replaced.
+    const box = card.querySelector(".nsls-tcard-title--pool:not([readonly])");
+    if (box && box.value.trim() && box.value.trim() !== card.dataset.text) {
+      heldPill = { act: act, title: box.value.trim() };
+      return;
+    }
     if (act === "pri" || act === "bonus") {
       post(card, "/move-item", {
         text: card.dataset.text,

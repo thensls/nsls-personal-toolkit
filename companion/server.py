@@ -382,6 +382,24 @@ _AI_ITEM_LEAD_RE = re.compile(r"^\s*\d+\.\s+(.*)$")
 _MAX_TASK_TEXT = 500
 
 
+def _retitle_serves_line(md: str, old: str, new: str) -> str:
+    """Point a `### Priorities served` line at a task's new title."""
+    out: list[str] = []
+    inside = False
+    for line in md.splitlines(keepends=True):
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            inside = stripped == "### Priorities served"
+        elif inside and stripped.startswith(("- ", "* ")):
+            parts = _SERVES_SPLIT_RE.split(stripped[2:].strip(), maxsplit=1)
+            if parts[0].strip() == old:
+                start = line.index(stripped) + 2
+                rest = line[start:].lstrip()
+                line = line[:start] + new + rest[len(parts[0].rstrip()):]
+        out.append(line)
+    return "".join(out)
+
+
 def _rename_ai_suggestion(md: str, old: str, new: str) -> tuple[str, bool]:
     """Retitle the Morning Check-in `### AI Suggested: …` line(s) shown as `old`.
 
@@ -2950,6 +2968,10 @@ def create_app(vault_path: str) -> Flask:
             # dealt with this week, would save and then vanish: refuse it.
             new_key, old_key = _norm_suggestion(new), _norm_suggestion(old)
             others = {_norm_suggestion(i["text"]) for i in _extract_ai_suggestions(morning)} - {old_key}
+            # A task already in Top 3 or Bonus under that title would swallow
+            # the suggestion: the page would show it as taken.
+            others |= {_norm_suggestion(t["text"]) for t in
+                       _extract_top_3(morning) + _extract_bonus(morning) if t.get("text")}
             marked = set()
             for head in ("Done", "Deleted", "Deferred", "Dismissed"):
                 marked |= {_norm_suggestion(t) for t in _extract_subsection_items(morning, head)}
@@ -2968,7 +2990,8 @@ def create_app(vault_path: str) -> Flask:
                 if old in _extract_subsection_items(morning, head):
                     md = _remove_from_subsection(md, head, old)
                     md = _add_to_subsection(md, head, new)
-            return md
+            # Its priority tag is found by title too, so the tag follows.
+            return _retitle_serves_line(md, old, new)
 
         safe_modify(note_path, update)
         if found["clash"]:
