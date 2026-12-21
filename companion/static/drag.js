@@ -108,6 +108,14 @@
       e.preventDefault();
       return;
     }
+    // A suggestion whose retitle hasn't saved yet would move under its old
+    // title. Don't start the drag: the save lands in a moment, the card
+    // re-renders, and the next drag carries the new title.
+    const box = card.querySelector(".nsls-tcard-title--pool:not([readonly])");
+    if (box && box.value.trim() && box.value.trim() !== card.dataset.text) {
+      e.preventDefault();
+      return;
+    }
     const view = card.closest("[data-drag-view]");
     const lane = card.closest("[data-drop-lane]");
     drag = {
