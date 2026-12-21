@@ -122,3 +122,19 @@ def test_typed_set_aside_task_is_read_only(client_with_today):
     html = client.get("/").get_data(as_text=True)
     box = html[html.index("My own typed task</textarea>") - 600:html.index("My own typed task</textarea>")]
     assert "readonly" in box.split("<textarea")[-1]
+
+
+def test_edit_refuses_a_title_already_in_top_3(client_with_today):
+    client, vault = client_with_today
+    note = NOTE.replace("### My Top 3\n1. [ ]", "### My Top 3\n1. [ ] Ship it")
+    _note(vault).write_text(note)
+    assert client.post("/set-suggestion", data={"old": "Call Sam", "text": "Ship it"}).status_code == 409
+    assert _note(vault).read_text() == note
+
+
+def test_priority_tag_follows_the_new_title(client_with_today):
+    client, vault = client_with_today
+    _note(vault).write_text(NOTE + "### Priorities served\n- Call Sam — serves → Grow members (on track)\n")
+    html = client.post("/set-suggestion", data={"old": "Call Sam", "text": "Ring Sam"}).get_data(as_text=True)
+    assert "- Ring Sam — serves → Grow members (on track)\n" in _note(vault).read_text()
+    assert "Grow members" in html
