@@ -210,6 +210,45 @@ def build_reason_overrides(vault_path):
     return overrides
 
 
+def build_profile_emails(vault_path):
+    """Map each vault profile's name (lowercased) -> its frontmatter emails, in order.
+
+    People in KEY_RELATIONSHIPS who are absent from the org chart (board members,
+    coaches, family, external advisors) used to be added with `email: ""`. The sweep
+    gates Fathom and Gmail ingest on the email, so every one of them was silently
+    skipped: `fathom.error: "no email"` in the manifest, nothing on screen, and the
+    profile went stale while the dashboard looked healthy. The vault profile is the
+    only place an external's address is recorded, so read it from there.
+
+    Only `email:` and `email_alt:` in the leading frontmatter count, top-level
+    `30-people/*.md` only (archived profiles are handled by the untracked gate).
+    """
+    import re as _re
+
+    emails = {}
+    if not vault_path or str(vault_path) == ".":
+        return emails
+    people_dir = vault_path / "30-people"
+    if not people_dir.is_dir():
+        return emails
+    for path in sorted(people_dir.glob("*.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        fm = _frontmatter(text)
+        if fm is None:
+            continue
+        found = []
+        for m in _re.finditer(r"^email(?:_alt)?:[ \t]*(\S+)[ \t]*$", fm, _re.MULTILINE):
+            value = m.group(1).strip().strip('"').strip("'").lower()
+            if "@" in value and value not in found:
+                found.append(value)
+        if found:
+            emails[path.stem.lower()] = found
+    return emails
+
+
 def _frontmatter(text):
     """Return the leading YAML frontmatter body, or None when the file has none."""
     import re as _re
@@ -329,6 +368,7 @@ def main():
     _vault = Path(os.environ.get("OBSIDIAN_VAULT_PATH", "")).expanduser()
     untracked = build_untracked_set(_vault)
     reason_overrides = build_reason_overrides(_vault)
+    profile_emails = build_profile_emails(_vault)
     # Names that some redirect points AT — i.e. canonical identities the vault has declared.
     # Any org-chart record resolving to one of these IS that person, whichever order the
     # records happen to arrive in. Precomputed once; add() runs in a loop.
@@ -471,17 +511,27 @@ def main():
             # in KEY_RELATIONSHIPS but absent from the org chart (a departed contractor,
             # a former coach) left them in the sweep forever — the exact class of bug the
             # gate exists to close, reintroduced through the one branch that skips add().
-            if name.lower() in untracked:
+            # The gate checks the vault-profile addresses too, as add() checks emp_email:
+            # an address that belongs to a `tracked: false` profile must not be ingested
+            # just because it was recovered under a different (tracked) name.
+            ext_emails = profile_emails.get(name.lower(), [])
+            if name.lower() in untracked or any(e.lower() in untracked for e in ext_emails):
                 warnings.append(
                     f"Skipped '{name}' (key_relationship_external): marked `tracked: false` "
                     "in the vault. Remove them from KEY_RELATIONSHIPS to stop the lookup too."
                 )
                 continue
             seen_names.add(name.lower())
+            if not ext_emails:
+                warnings.append(
+                    f"'{name}' (key_relationship_external) has no `email:` in their vault "
+                    "profile, so the sweep cannot fetch their Fathom or Gmail. Add one."
+                )
             relationships.append(
                 {
                     "name": name,
-                    "email": "",
+                    "email": ext_emails[0] if ext_emails else "",
+                    "emails": ext_emails,
                     "slack": "",
                     "title": "",
                     "department": "",
