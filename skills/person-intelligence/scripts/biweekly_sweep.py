@@ -316,10 +316,14 @@ def build_manifest(vault_path, cache_dir):
             canonical = resolve_canonical_name(vault_path, name)
             if canonical.lower() in seen_names:
                 continue
-            if is_untracked(canonical, "", "key_relationship_external"):
+            # Check the vault-profile addresses too, as add() checks emp_email: an address
+            # from a `tracked: false` profile must not be ingested under a tracked name.
+            ext_emails = profile_emails.get(canonical.lower(), [])
+            if is_untracked(canonical, "", "key_relationship_external") or any(
+                is_untracked(canonical, e, "key_relationship_external") for e in ext_emails
+            ):
                 continue
             seen_names.add(canonical.lower())
-            ext_emails = profile_emails.get(canonical.lower(), [])
             if not ext_emails:
                 print(
                     f"WARNING: '{canonical}' (key_relationship_external) has no `email:` in "

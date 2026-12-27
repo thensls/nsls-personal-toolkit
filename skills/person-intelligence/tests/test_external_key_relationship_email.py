@@ -121,3 +121,35 @@ def test_list_fathom_accepts_a_single_string(monkeypatch):
     biweekly_sweep.list_fathom_meetings_since(["a@x.com", "b@y.com"], None)
     assert calls[0].count("--email") == 1
     assert calls[1].count("--email") == 2
+
+
+ARCHIVED_SAME_EMAIL_FM = (
+    "---\ntype: person\ntracked: false\nemail: advisor@gmail.com\n---\n\n# Former\n"
+)
+
+
+def _setup_archived(tmp_path, monkeypatch):
+    vault = _setup(tmp_path, monkeypatch, {"Outside Advisor.md": ADVISOR_FM}, "Outside Advisor")
+    archive = vault / "30-people" / "_archive"
+    archive.mkdir()
+    (archive / "Former Advisor.md").write_text(ARCHIVED_SAME_EMAIL_FM, encoding="utf-8")
+    return vault
+
+
+def test_sweep_external_skipped_when_vault_email_is_untracked(tmp_path, monkeypatch):
+    # The name is tracked but the address belongs to a `tracked: false` profile.
+    # Loading the vault email must not bypass the email half of the untracked gate.
+    vault = _setup_archived(tmp_path, monkeypatch)
+    manifest, err = biweekly_sweep.build_manifest(vault, tmp_path / "cache")
+    assert err is None, err
+    assert "Outside Advisor" not in _by_name(manifest["relationships"])
+
+
+def test_list_relationships_external_skipped_when_vault_email_is_untracked(
+    tmp_path, monkeypatch, capsys
+):
+    _setup_archived(tmp_path, monkeypatch)
+    list_relationships.main()
+    out = json.loads(capsys.readouterr().out)
+    assert "Outside Advisor" not in _by_name(out["relationships"])
+    assert any("Outside Advisor" in w and "tracked: false" in w for w in out.get("warnings", []))

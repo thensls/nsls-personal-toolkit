@@ -511,14 +511,17 @@ def main():
             # in KEY_RELATIONSHIPS but absent from the org chart (a departed contractor,
             # a former coach) left them in the sweep forever — the exact class of bug the
             # gate exists to close, reintroduced through the one branch that skips add().
-            if name.lower() in untracked:
+            # The gate checks the vault-profile addresses too, as add() checks emp_email:
+            # an address that belongs to a `tracked: false` profile must not be ingested
+            # just because it was recovered under a different (tracked) name.
+            ext_emails = profile_emails.get(name.lower(), [])
+            if name.lower() in untracked or any(e.lower() in untracked for e in ext_emails):
                 warnings.append(
                     f"Skipped '{name}' (key_relationship_external): marked `tracked: false` "
                     "in the vault. Remove them from KEY_RELATIONSHIPS to stop the lookup too."
                 )
                 continue
             seen_names.add(name.lower())
-            ext_emails = profile_emails.get(name.lower(), [])
             if not ext_emails:
                 warnings.append(
                     f"'{name}' (key_relationship_external) has no `email:` in their vault "
