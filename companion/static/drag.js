@@ -108,6 +108,14 @@
       e.preventDefault();
       return;
     }
+    // A suggestion whose retitle hasn't saved yet would move under its old
+    // title. Don't start the drag: the save lands in a moment, the card
+    // re-renders, and the next drag carries the new title.
+    const box = card.querySelector(".nsls-tcard-title--pool:not([readonly])");
+    if (box && box.value.trim() && box.value.trim() !== card.dataset.text) {
+      e.preventDefault();
+      return;
+    }
     const view = card.closest("[data-drag-view]");
     const lane = card.closest("[data-drop-lane]");
     drag = {
@@ -186,12 +194,35 @@
   });
 
   // ---- Plan-your-day destination buttons ----------------------------------
+  let heldPill = null;
+  document.addEventListener("htmx:afterSettle", (e) => {
+    const cfg = e.detail && e.detail.requestConfig;
+    if (!heldPill || !cfg || cfg.path !== "/set-suggestion") return;
+    const held = heldPill;
+    heldPill = null;
+    if (!e.detail.successful) return;  // refused edit: the toast says why
+    for (const c of document.querySelectorAll('[data-drag-item][data-lane="pool"]')) {
+      if (c.dataset.text !== held.title) continue;
+      const b = c.querySelector('[data-plan-pill="' + held.act + '"]');
+      if (b && !b.disabled) b.click();
+      return;
+    }
+  });
+  document.addEventListener("htmx:responseError", () => { heldPill = null; });
   document.addEventListener("click", (e) => {
     const btn = e.target.closest && e.target.closest("[data-plan-pill]");
     if (!btn || btn.disabled) return;
     const card = btn.closest("[data-drag-item]");
     if (!card) return;
     const act = btn.dataset.planPill;
+    // Edited the title, then clicked a button before the save came back:
+    // hold the click and replay it on the re-rendered card, so it acts on
+    // the new title and not on the one being replaced.
+    const box = card.querySelector(".nsls-tcard-title--pool:not([readonly])");
+    if (box && box.value.trim() && box.value.trim() !== card.dataset.text) {
+      heldPill = { act: act, title: box.value.trim() };
+      return;
+    }
     if (act === "pri" || act === "bonus") {
       post(card, "/move-item", {
         text: card.dataset.text,
@@ -208,6 +239,10 @@
   document.addEventListener("change", (e) => {
     const input = e.target.closest && e.target.closest(".nsls-tcard-title");
     if (!input) return;
+    // A suggestion keeps its old title until the save succeeds: the reply
+    // re-renders the plan, and a refused edit must leave the buttons acting
+    // on the task that is really in the note.
+    if (input.matches(".nsls-tcard-title--pool")) return;
     const card = input.closest("[data-drag-item]");
     if (card && input.value.trim()) card.dataset.text = input.value.trim();
   });
@@ -229,9 +264,35 @@
     }
   });
 
+  // Suggestion titles are textareas so a long line wraps. Grow each to fit
+  // its text (for browsers without field-sizing), and let Enter save.
+  function fitTitles(root) {
+    (root || document).querySelectorAll("textarea.nsls-tcard-title").forEach((el) => {
+      el.style.height = "auto";
+      el.style.height = el.scrollHeight + 2 + "px";
+    });
+  }
+  document.addEventListener("DOMContentLoaded", () => fitTitles());
+  document.addEventListener("htmx:afterSettle", () => fitTitles());
+  window.addEventListener("resize", () => fitTitles());
+  document.addEventListener("input", (e) => {
+    if (e.target.matches && e.target.matches("textarea.nsls-tcard-title")) fitTitles(e.target.parentNode);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.isComposing || e.keyCode === 229) return;  // Enter picking an IME candidate
+    if (e.key === "Enter" && e.target.matches && e.target.matches("textarea.nsls-tcard-title")) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+
   // htmx.ajax requests carry no hx-on handler — surface their errors too.
   document.addEventListener("htmx:responseError", (e) => {
     const src = e.detail && e.detail.elt;
+    if (src && src.matches && src.matches(".nsls-tcard-title--pool")) {
+      const card = src.closest("[data-drag-item]");
+      if (card) { src.value = card.dataset.text; fitTitles(card); }
+    }
     if (src && src.closest && src.closest("[data-drag-item]") &&
         typeof window.__toolkitErrorToast === "function") {
       window.__toolkitErrorToast(e);

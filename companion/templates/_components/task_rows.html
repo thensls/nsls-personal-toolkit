@@ -15,11 +15,10 @@
         {%- elif item.progress > 0 %} nsls-disc--partial
         {%- elif guess %} nsls-disc--claude{% endif %}"
         {% if item.progress > 0 and item.progress < 100 and not item.deleted %}style="--p: {{ item.progress }}"{% elif guess %}style="--p: {{ guess }}" title="Claude's estimate: {{ guess }}%"{% endif %}></span>
-      {# Title and tag share the task column; the tag sits under the title, outside
-         its two-line clamp, so a long title can't hide it. #}
+      {# The goal icon shares the task column with the title. #}
       <span class="nsls-row-main">
+        {% with goals=item.goals, quiet=(item.deleted or item.progress >= 100) %}{% include "_components/goal_icon.html" %}{% endwith %}
         <span class="nsls-row-text {% if item.progress >= 100 %}is-done{% elif item.deleted %}is-deleted{% endif %}" title="{{ item.text }}">{{ item.text }}</span>
-        {% if item.serves %}<span class="nsls-serves" title="Which priority or goal this task serves">serves → {{ item.serves }}</span>{% endif %}
       </span>
       <span class="nsls-tcard-controls">
         <span class="nsls-est">
