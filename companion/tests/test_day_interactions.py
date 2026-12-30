@@ -268,9 +268,9 @@ def test_ai_suggestions_surface_in_plan_your_day(client_with_today):
     assert b"Reply to Joe on PR #142" in body
     assert b"Q3 LOP draft to Marcus" in body
     assert b"Schedule offsite" in body
-    # Source labels visible — both Top 3 and Delegate variants
-    assert b"AI: Top 3" in body
-    assert b"AI: Delegate These" in body
+    # No source labels: only a hint on hover where the list says something useful
+    assert b"AI: Top 3" not in body
+    assert b'title="Could be handed to someone else"' in body
     # Rationale / bold markers stripped from the visible item text
     assert b"Blocks his merge" not in body  # rationale lives in the note, not the row
     # Taking the suggestion as a priority writes it to Top 3.

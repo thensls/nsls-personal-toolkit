@@ -199,9 +199,21 @@ def _extract_serves(morning_section: str) -> dict[str, str]:
     return out
 
 
+def _split_goals(label: str) -> list[dict]:
+    """"Goal A (my goal, due 31 Mar) · Team (At Risk)" -> one {"name", "detail"}
+    per goal. Splits only after a closing bracket, so a goal whose own name has
+    a " · " in it stays whole."""
+    goals = []
+    for part in re.split(r"(?<=\)) · ", label):
+        m = re.match(r"(.+?)\s*\(([^()]*)\)$", part)
+        goals.append({"name": m[1], "detail": m[2]} if m else {"name": part, "detail": ""})
+    return goals
+
+
 def _with_serves(items: list[dict], serves: dict[str, str]) -> list[dict]:
-    """Add a `serves` label to each item that has one. Items without a tag are
-    left exactly as they were."""
+    """Add a `serves` label, and the same thing split into `goals` for the goal
+    icon, to each item that has one. Items without a tag are left exactly as
+    they were."""
     if serves:
         for item in items:
             text = item.get("text") or ""
@@ -209,6 +221,7 @@ def _with_serves(items: list[dict], serves: dict[str, str]) -> list[dict]:
                      or serves.get("~" + _serves_key(text, strip_citation=True)))
             if label:
                 item["serves"] = label
+                item["goals"] = _split_goals(label)
     return items
 
 

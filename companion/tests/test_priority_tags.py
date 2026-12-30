@@ -100,15 +100,37 @@ def client_for(tmp_path):
 
 def test_plan_your_day_page_shows_the_tags(client_for):
     html = client_for("planning").get(f"/?date={TODAY}").get_data(as_text=True)
-    assert "serves → Maintain the Builder Guardrails (my goal, due 31 Dec)" in html
-    assert "serves → Launch and maintain the Claude usage collector" in html
-    assert html.count("nsls-serves") >= 3
+    assert "<b>Maintain the Builder Guardrails</b><span>my goal, due 31 Dec</span>" in html
+    assert "<b>Launch and maintain the Claude usage collector</b>" in html
+    assert html.count("nsls-goal is-matched") == 3
+    assert 'title="No goal matched"' in html  # the expense report
+    assert "serves →" not in html
 
 
 def test_command_center_shows_the_tags(client_for):
     html = client_for("active").get(f"/?date={TODAY}").get_data(as_text=True)
-    assert "serves → Maintain the Builder Guardrails (my goal, due 31 Dec)" in html
-    assert "serves → Add 15 more Builder Toolkit installs" in html
+    assert "<b>Maintain the Builder Guardrails</b><span>my goal, due 31 Dec</span>" in html
+    assert "<b>Add 15 more Builder Toolkit installs</b>" in html
+    assert "<b>Team</b><span>At Risk</span>" in html  # a second goal, its own line
+    assert "serves →" not in html
+
+
+def test_waiting_for_others_is_its_own_section_at_the_end(tmp_path):
+    (tmp_path / "01-daily").mkdir()
+    (tmp_path / "01-daily" / f"{TODAY}.md").write_text(NOTE.format(status="planning").replace(
+        "### My Top 3", "### AI Suggested: Waiting on others\n1. Royce: fix the school data\n\n"
+        "### AI Suggested: Possibly moot\n1. Chase the old invoice\n\n### My Top 3"), encoding="utf-8")
+    html = create_app(vault_path=tmp_path).test_client().get(f"/?date={TODAY}").get_data(as_text=True)
+    assert html.count("Waiting for others") == 1
+    order = [html.index(t) for t in ('data-text="Expense report"', 'data-text="Chase the old invoice"',
+                                     "Waiting for others", 'data-text="Royce: fix the school data"')]
+    assert order == sorted(order)
+    assert 'title="May no longer be needed"' in html
+
+
+def test_no_waiting_heading_when_nobody_is_holding_anything_up(client_for):
+    html = client_for("planning").get(f"/?date={TODAY}").get_data(as_text=True)
+    assert "Waiting for others" not in html
 
 
 def test_tasks_that_differ_only_by_a_bracket_keep_their_own_goal():

@@ -25,13 +25,49 @@
 html[data-theme="dark"] .nsls-theme-opt--light { display: inline-flex; }
 html[data-theme="dark"] .nsls-theme-opt--dark { display: none; }
 
-/* ---- Priority tag on a task ("serves → <goal>"), both themes ---- */
-.nsls-serves { font-size: 0.72rem; font-weight: 600; line-height: 1.3; color: var(--nsls-teal); overflow-wrap: anywhere; }
-/* Plan-your-day cards: a full-width line under the task, in line with its title. */
-.nsls-serves--line { flex: 0 0 100%; padding-left: 1.75rem; margin-top: -0.2rem; }
-/* Command Center rows: title and tag stacked in the task column. */
-.nsls-row-main { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1 1 8rem; }
-.nsls-tcard--cc .nsls-row-main .nsls-row-text { flex: none; }
+/* ---- The goal a task serves: one icon, named on hover (both themes) ---- */
+.nsls-goal {
+  position: relative; flex: none; width: 1.2rem; height: 1.2rem;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+}
+/* On Plan-your-day the icon sits close to its neighbours, so the title keeps its room. */
+.nsls-tcard > .nsls-goal { margin: 0 -0.4rem; }
+.nsls-tcard > input.nsls-tcard-title { font-size: 0.84rem; }
+/* A popup may rise past its lane's top edge, so the lane can't clip. */
+.nsls-lane { overflow: visible; }
+.nsls-lane-head { border-radius: 10px 10px 0 0; }
+.nsls-goal svg { width: 15px; height: 15px; fill: none; stroke: var(--nsls-disc-empty); stroke-width: 1.5; }
+.nsls-goal.is-matched { cursor: help; }
+.nsls-goal.is-matched svg { stroke: var(--nsls-teal); }
+.nsls-goal .dot { fill: var(--nsls-teal); stroke: none; }
+.nsls-goal.is-quiet svg { opacity: 0.5; }
+.nsls-goal:focus-visible { outline: 2px solid var(--nsls-teal); outline-offset: 1px; }
+.nsls-goal.is-matched:not(.is-quiet)::before {
+  content: ""; position: absolute; inset: 1px; border-radius: 50%;
+  border: 1.5px solid var(--nsls-teal); opacity: 0; pointer-events: none;
+  animation: nsls-goal-pulse 2.4s ease-out infinite;
+}
+@keyframes nsls-goal-pulse {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  70%, 100% { transform: scale(1.6); opacity: 0; }
+}
+.nsls-goal-pop {
+  position: absolute; bottom: calc(100% + 8px); left: -8px; z-index: 30;
+  width: max-content; max-width: 250px; padding: 0.5rem 0.65rem; border-radius: 10px;
+  display: flex; flex-direction: column; gap: 0.4rem;
+  background: #fff; color: var(--nsls-darkblue); font-size: 0.72rem; line-height: 1.4;
+  box-shadow: 0 10px 26px -8px rgba(0,0,0,0.4);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s;
+}
+.nsls-goal-pop .g > * { display: block; }
+.nsls-goal-pop b { color: var(--nsls-navy); }
+.nsls-goal:hover .nsls-goal-pop, .nsls-goal:focus-visible .nsls-goal-pop { opacity: 1; visibility: visible; }
+html[data-theme="dark"] .nsls-goal-pop { background: var(--nsls-popover); border: 1px solid var(--nsls-disc-empty); }
+@media (prefers-reduced-motion: reduce) {
+  .nsls-goal.is-matched:not(.is-quiet)::before { animation: none; opacity: 0.35; transform: scale(1.15); }
+}
+/* Command Center rows: icon and title side by side in the task column. */
+.nsls-row-main { display: flex; align-items: center; gap: 0.5rem; min-width: 0; flex: 1 1 8rem; }
 
 /* ---- Dark palette ---- */
 html[data-theme="dark"] {
@@ -238,9 +274,8 @@ html[data-theme="dark"] .nsls-closing-overlay { background: rgba(0, 0, 0, 0.5); 
 html[data-theme="dark"] .nsls-closing-card { box-shadow: 0 24px 60px -20px rgba(0,0,0,0.9); border: 1px solid var(--nsls-disc-empty); border-top: 4px solid var(--nsls-gold); }
 
 
-/* Suggestion rows on Plan-your-day: kind symbol, hours left, then a small bold
+/* Suggestion rows on Plan-your-day: goal icon, hours left, then a small bold
    title that wraps, so the whole line is readable without hovering. */
-.nsls-tcard-kind { flex: none; width: 1.2rem; text-align: center; font-size: 0.8rem; line-height: 1; color: #8592A3; cursor: help; }
 .nsls-tcard-hrs { flex: none; width: 2.6rem; text-align: right; font-size: 0.72rem; color: var(--nsls-teal); font-variant-numeric: tabular-nums; }
 .nsls-tcard-title--pool {
   font-size: 0.72rem; font-weight: 700; line-height: 1.35; padding: 0.2rem 0.35rem;
@@ -253,7 +288,11 @@ html[data-theme="dark"] .nsls-closing-card { box-shadow: 0 24px 60px -20px rgba(
   font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; color: #8592A3;
 }
 .nsls-pool-head span:nth-child(1) { width: 1rem; flex: none; }
-.nsls-pool-head span:nth-child(2) { width: 1.2rem; flex: none; }
+.nsls-pool-head span:nth-child(2) { width: 1.2rem; flex: none; margin: 0 -0.4rem; }
 .nsls-pool-head span:nth-child(3) { width: 2.6rem; flex: none; text-align: right; white-space: nowrap; }
 .nsls-pool-head span:nth-child(4) { padding-left: 0.35rem; }
-html[data-theme="dark"] .nsls-tcard-kind, html[data-theme="dark"] .nsls-pool-head { color: #8A99AB; }
+.nsls-pool-break {
+  margin: 0.7rem 0 0.1rem; padding: 0.7rem 0.4rem 0; border-top: 1px solid var(--nsls-hairline);
+  font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--nsls-darkblue);
+}
+html[data-theme="dark"] .nsls-pool-head { color: #8A99AB; }

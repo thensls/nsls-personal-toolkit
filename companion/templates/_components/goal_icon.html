@@ -1,0 +1,12 @@
+{# The goal a task serves, as one small target icon. Expects `goals`, a list
+   of {"name", "detail"} (may be undefined or empty), and `quiet` (no pulse,
+   for a task already dealt with). Matched: teal, pulsing, and hovering or
+   tabbing to it names the goal. Not matched: a faint empty ring. #}
+<span class="nsls-goal{% if goals %} is-matched{% if quiet %} is-quiet{% endif %}{% endif %}"
+      {% if goals %}tabindex="0" role="img" aria-label="Goal: {% for g in goals %}{{ g.name }}{% if g.detail %} ({{ g.detail }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}"
+      {% else %}title="No goal matched"{% endif %}>
+  <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/>{% if goals %}<circle class="dot" cx="8" cy="8" r="2.75"/>{% endif %}</svg>
+  {% if goals %}<span class="nsls-goal-pop" aria-hidden="true">
+    {% for g in goals %}<span class="g"><b>{{ g.name }}</b>{% if g.detail %}<span>{{ g.detail }}</span>{% endif %}</span>{% endfor %}
+  </span>{% endif %}
+</span>
