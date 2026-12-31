@@ -1,15 +1,16 @@
 """Flask app factory for the NSLS toolkit companion."""
 
 import hashlib
+import importlib.util
 import math
 import queue
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlencode, urlparse
 
-from flask import Flask, Response, render_template, request, stream_with_context
+from flask import Flask, Response, redirect, render_template, request, stream_with_context
 
 from companion.parsers import (
     append_day_to_log,
@@ -1479,6 +1480,49 @@ def _coaching_progress(vault: Path, fm: dict, today: str) -> dict | None:
     return {"pct": pct, "label": label, "stale": stale, "from_date": from_date}
 
 
+def _last_day_rules():
+    """``scripts/last_day.py``, which decides whether a note was worked and
+    closed. Loaded by path so open-day and this page share one rule."""
+    path = Path(__file__).resolve().parent.parent / "scripts" / "last_day.py"
+    spec = importlib.util.spec_from_file_location("nsls_last_day", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _still_open_day(vault: Path, today: str, lookback_days: int = 30) -> str | None:
+    """The earlier day the builder is still working in, or None.
+
+    A day stays open until it's closed, not until midnight. When ``today`` has
+    no note yet, walk back past days that were only seeded or planned to the
+    newest one that was worked, and return it if it's still ``status: active``.
+    Once today has a note, today wins. The look-back is limited on purpose, so
+    a forgotten note from months ago never takes over the page.
+    """
+    daily = vault / "01-daily"
+    if (daily / f"{today}.md").exists():
+        return None
+    rules = _last_day_rules()
+    start = date.fromisoformat(today)
+    for back in range(1, lookback_days + 1):
+        day = (start - timedelta(days=back)).isoformat()
+        try:
+            text = (daily / f"{day}.md").read_text(encoding="utf-8")
+        except FileNotFoundError:
+            continue
+        except (OSError, UnicodeDecodeError):
+            return None
+        note = rules.describe(text)
+        if note["closed"]:
+            return None
+        status = rules.split_note(text)[0].get("status", "").lower()
+        if status == "active":
+            return day
+        if note["worked"] and status != "planning":
+            return None
+    return None
+
+
 def _next_day(today: str) -> date:
     """The day "Open tomorrow" opens after closing ``today``: tomorrow, or
     today's real date when closing a day that has already passed."""
@@ -1874,6 +1918,12 @@ def create_app(vault_path: str) -> Flask:
 
     @app.route("/")
     def index():
+        if not request.args.get("date", "").strip():
+            # The bare address follows the day still being worked in, not the
+            # calendar. Redirect, so every click on the page carries that date.
+            open_day = _still_open_day(app.config["VAULT_PATH"], date.today().isoformat())
+            if open_day:
+                return redirect("/?" + urlencode({**request.args.to_dict(), "date": open_day}))
         today = _target_date()
         note_path = app.config["VAULT_PATH"] / "01-daily" / f"{today}.md"
         daily_md = note_path.read_text(encoding="utf-8") if note_path.exists() else ""
