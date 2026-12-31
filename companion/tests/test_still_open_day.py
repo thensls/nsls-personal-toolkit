@@ -64,3 +64,32 @@ def test_otherwise_shows_today(vault, notes):
 def test_an_address_with_a_date_is_left_alone(vault):
     _note(vault, 1, "active")
     assert _get(vault, f"/?date={_day(0)}").status_code == 200
+
+
+@pytest.mark.parametrize("later", [
+    "# Note\n\n### My Top 3\n1. [ ] Later work\n",
+    "# Note\n\n## Insight Reflection\nDone.\n",
+    "---\nstatus: active\n---\n\n## Insight Reflection\nDone.\n",
+])
+def test_a_later_worked_day_stops_the_search(vault, later):
+    _note(vault, 5, "active")
+    (vault / "01-daily" / f"{_day(1)}.md").write_text(later)
+    assert _get(vault).status_code == 200
+
+
+def test_looks_past_a_day_that_was_only_seeded(vault):
+    _note(vault, 2, "active")
+    (vault / "01-daily" / f"{_day(1)}.md").write_text("### AI Suggested: Top 3\n1. Idea\n")
+    assert f"date={_day(2)}" in _get(vault).headers["Location"]
+
+
+def test_an_odd_address_does_not_break_the_page(vault):
+    _note(vault, 1, "active")
+    r = _get(vault, "/?endpoint=x&date=")
+    assert r.status_code == 302 and f"date={_day(1)}" in r.headers["Location"]
+
+
+def test_an_unreadable_older_note_shows_today(vault):
+    _note(vault, 20, "active")
+    (vault / "01-daily" / f"{_day(15)}.md").write_bytes(b"\xff\xfe\x00bad")
+    assert _get(vault).status_code == 200
