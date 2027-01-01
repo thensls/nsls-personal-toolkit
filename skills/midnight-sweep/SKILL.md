@@ -269,6 +269,14 @@ already-logged ask ended up on a morning list. Open-day's Step 2n
   `## Waiting on others` with who and since when; it only becomes a suggestion
   when a nudge is due (three working days, or a deadline).
 
+- **Deleted stays deleted.** Before ranking, run every candidate, waiting items
+  included, through the settled check
+  (`python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/settled.py --check <file>`)
+  and follow open-day Step 2c's "Run the settled check" rules. This covers the
+  previous sweep file's suggestions and the task board too: an item the builder
+  deleted doesn't come back because an old sweep, a board card, the work plan or
+  an open pull request still lists it. It reads `SWEEP_DAY`'s own note too.
+
 Classify every candidate as open, done (cited), possibly moot (cited), or
 waiting. **If a source that would settle a candidate couldn't be read, say so
 in its citation** ("not checked: Slack was unreadable") rather than presenting
@@ -369,7 +377,7 @@ the builder clicks **I'm done — close my day**: no Claude step, about a second
   the rest, and `### AI Suggested: Delegate These` any that someone else should
   own (`1. **Task** → Person — why`). Each line is
   `1. **Verb-first title, about 8 words** — why <!--e:X-->`; close-day Step 3's
-  rules apply (never re-suggest what was deleted or done in the last 7 days).
+  rules apply, the settled check included (Step 3 here).
 - **Not the carry-overs:** the builder keeps marking progress after the sweep,
   so the companion builds those from the note at the click.
 

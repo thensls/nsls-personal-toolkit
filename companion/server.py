@@ -2,11 +2,14 @@
 
 import hashlib
 import importlib.util
+import logging
 import math
+import os
 import queue
 import re
 import time
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
@@ -597,8 +600,8 @@ def _extract_subsection_items(morning_section: str, heading: str) -> set[str]:
 
 
 def _recent_dispositions(vault_path: Path, today: str, lookback_days: int = 7) -> set[str]:
-    """Normalized texts the builder marked Deleted/Done/Dismissed in the last
-    ``lookback_days`` of daily notes (today excluded — today's sets render as
+    """Normalized texts the builder marked Done/Dismissed in the last
+    ``lookback_days`` of daily notes, and Deleted in the past year (today excluded — today's sets render as
     live toggle state instead).
 
     These are tombstones: a suggestion the builder killed on Tuesday must stay
@@ -622,7 +625,43 @@ def _recent_dispositions(vault_path: Path, today: str, lookback_days: int = 7) -
         for heading in ("Deleted", "Done", "Dismissed"):
             out |= {_norm_suggestion(x)
                     for x in _extract_subsection_items(morning, heading)}
-    return out
+    return out | _deleted_for_good(vault_path, base.date())
+
+
+@lru_cache(maxsize=1)
+def _settled_rules():
+    """scripts/settled.py, loaded by path: one rule for what was deleted,
+    shared with the skills that write the suggestions."""
+    path = Path(__file__).resolve().parent.parent / "scripts" / "settled.py"
+    spec = importlib.util.spec_from_file_location("toolkit_settled", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@lru_cache(maxsize=4)
+def _deleted_titles(vault_path: Path, today: date, _stamp: tuple) -> frozenset[str]:
+    return frozenset(_norm_suggestion(e["title"])
+                     for e in _settled_rules().settled(vault_path, today)
+                     if e["kind"] == "DELETED")
+
+
+def _deleted_for_good(vault_path: Path, today: date) -> set[str]:
+    """Titles deleted in the past year and not taken up again since. A deleted
+    task used to come back after seven days.
+
+    Every click on the page asks, so a year of notes is read again only when
+    an earlier note changed. Today's note changes on every click and is not
+    part of the answer, so it is left out of the stamp."""
+    try:
+        with os.scandir(vault_path / "01-daily") as found:
+            stamp = tuple(sorted(
+                (f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in found
+                if f.name.endswith(".md") and f.name[:-3] < today.isoformat()))
+        return set(_deleted_titles(vault_path, today, stamp))
+    except Exception:  # noqa: BLE001 - the page must still open without it
+        logging.getLogger(__name__).exception("Couldn't read the list of deleted tasks")
+        return set()
 
 
 def _build_plan_context(daily_md: str, vault_path: Path, today: str,
@@ -646,8 +685,8 @@ def _build_plan_context(daily_md: str, vault_path: Path, today: str,
     # treat those as Done so old items still render.
     done |= _extract_subsection_items(morning, "Dismissed")
 
-    # Cross-day tombstones: anything deleted/done in the last week stays
-    # buried, even if close-day re-suggested it in today's AI sections.
+    # Cross-day tombstones: anything done in the last week, or deleted in the
+    # last year, stays buried, even if close-day re-suggested it in today's AI sections.
     tombstones = _recent_dispositions(vault_path, today)
 
     seen: set[str] = set()
@@ -3059,7 +3098,7 @@ def create_app(vault_path: str) -> Flask:
         safe_modify(note_path, update)
         if found["clash"]:
             return ("Another task already has that title, or one like it was "
-                    "finished or deleted this week.", 409)
+                    "finished this week or deleted before.", 409)
         if not found["ok"]:
             return ("This one can't be edited here. Put it in Top 3 or Bonus, "
                     "then rename it.", 409)
