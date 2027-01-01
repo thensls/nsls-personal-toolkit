@@ -1,11 +1,9 @@
 """The citation contract behind open-day step 2n (completed-work sweep).
 
 2n tells the skill to pre-check already-shipped work AND to cite the evidence
-inline so the builder can audit the call. Those two requirements are coupled
-through `_clean_ai_item`, and the coupling is not obvious: a dash-led citation
-is truncated out of the stored text, so it vanishes from the rendered row as
-well as the matching key, leaving exactly the unauditable "likely done" row the
-rule exists to prevent.
+so the builder can audit the call. The evidence goes after a spaced dash: it
+is cut from the title (and so from the key the `### Done` line must equal) and
+shown when the builder hovers the task's hours.
 
 These tests pin the behaviour the doc documents, so the doc cannot rot against
 the code silently.
@@ -35,10 +33,17 @@ def _vault(tmp_path: pathlib.Path) -> pathlib.Path:
 
 
 def test_dash_led_citation_is_stripped_from_the_rendered_row():
-    """Why 2n mandates parentheses: the dash form loses the evidence."""
+    """The title stays short; the evidence moves to the hover."""
     got = _extract_ai_suggestions(_note(DASHED, "irrelevant"))
     assert got[0]["text"] == "Ship the reporting skill"
     assert "quicknote" not in got[0]["text"]
+
+
+def test_dash_led_citation_reaches_the_hover(tmp_path):
+    ctx = _build_plan_context(_note(DASHED, "Ship the reporting skill"), _vault(tmp_path),
+                              "2026-09-05", [], [])
+    row = ctx["suggestions"][0]
+    assert row["taken"] == "done" and "quicknote" in row["why"]["detail"]
 
 
 def test_parenthetical_citation_survives_into_the_rendered_row():

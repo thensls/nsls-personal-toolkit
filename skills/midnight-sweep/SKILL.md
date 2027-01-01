@@ -392,8 +392,10 @@ that dies halfway never leaves a file that looks finished. `swept_through` is
 the start time from Step 1, with its UTC offset.
 
 Suggestion lines use open-day's format exactly, so open-day can copy them:
-the citation in a trailing parenthetical (never after a dash, which the
-Command Center strips) and the remaining estimate as `<!--e:X-->`.
+a short title, then ` — <what it is, in plain words>. From: <source, who,
+when> ([open](<link>))`, and the remaining estimate as `<!--e:X-->`. Open-day
+Step 2n, "Write every suggestion so the builder knows what it is", has the
+rules. Keep the link when you read the message: open-day can't find it later.
 
 ```markdown
 ---

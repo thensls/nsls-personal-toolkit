@@ -21,17 +21,18 @@
         <span class="nsls-row-text {% if item.progress >= 100 %}is-done{% elif item.deleted %}is-deleted{% endif %}" title="{{ item.text }}">{{ item.text }}</span>
       </span>
       <span class="nsls-tcard-controls">
-        <span class="nsls-est">
+        <span class="nsls-est{% if item.why %} nsls-why nsls-why--right{% endif %}">
           {# Done ⇒ 0h remaining (display only — untoggling 100% restores the file's estimate) #}
           <input type="text" inputmode="decimal" name="hours" autocomplete="off"
                  value="{{ '0' if item.progress >= 100 else ('%g'|format(item.est) if item.est else '') }}" placeholder="—"
-                 aria-label="Estimated hours" title="Estimated hours (timeboxing)"
+                 aria-label="Estimated hours"{% if not item.why %} title="Estimated hours (timeboxing)"{% endif %}
                  hx-post="/set-estimate"
                  hx-vals='{"section":"{{ section }}","index":{{ item.index }}}'
                  hx-trigger="change, keyup[key=='Enter']"
                  hx-target="#task-table" hx-swap="outerHTML" hx-sync="#task-table:replace"
                  hx-on:htmx:response-error="window.__toolkitErrorToast(event)">
           <span class="u">h</span>
+          {% if item.why %}{% with why=item.why, est=(item.est if item.progress < 100 else none) %}{% include "_components/why_pop.html" %}{% endwith %}{% endif %}
         </span>
         <span class="nsls-seg">
           {% for lvl in [0, 25, 50, 75, 100] %}
