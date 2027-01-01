@@ -370,22 +370,42 @@ def _extract_whys(morning_section: str) -> list[dict]:
     return out
 
 
+def _why_of_renamed(text: str, whys: list[dict]) -> dict | None:
+    """The suggestion a task was renamed from, when one shares at least three
+    quarters of its words. The note doesn't record renames, so a task the
+    builder typed can land here too: the bar is high, a tie shows nothing, and
+    the pop-up names the suggestion it used."""
+    try:
+        words_of = _settled_rules().words_of
+        mine = words_of(text)
+        scored = []
+        for w in whys:
+            other = words_of(w["title"])
+            shared = len(mine & other)
+            if shared >= 2 and shared / max(len(mine), len(other)) >= 0.75:
+                scored.append((shared, w))
+    except Exception:  # noqa: BLE001 - the page must still open without it
+        return None
+    top = max((s for s, _ in scored), default=0)
+    best = [w for s, w in scored if s == top]
+    return dict(best[0], renamed=best[0]["title"]) if len(best) == 1 else None
+
+
 def _with_whys(items: list[dict], whys: list[dict]) -> list[dict]:
-    """Add `why` to each item whose suggestion said what it is. A task renamed
-    after it was taken is matched by its words, and then names the suggestion,
-    because that match can be wrong."""
-    by_key = {_norm_suggestion(w["title"]): w for w in reversed(whys)}
+    """Add `why` to each item whose suggestion said what it is. The full title
+    comes first: "Review budget (Q1)" and "(Q2)" must never show each other's."""
+    by_title = {w["title"]: w for w in reversed(whys)}
+    by_key: dict[str, list[dict]] = {}
+    for w in whys:
+        by_key.setdefault(_norm_suggestion(w["title"]), []).append(w)
     for item in items:
         text = item.get("text") or ""
-        if not text or not by_key:
+        if not text or not whys:
             continue
-        why = by_key.get(_norm_suggestion(text))
-        if why is None and not item.get("typed"):
-            try:
-                near = _settled_rules().match(text, whys)
-            except Exception:  # noqa: BLE001 - the page must still open without it
-                near = None
-            why = dict(near[1], renamed=near[1]["title"]) if near else None
+        same = by_key.get(_norm_suggestion(text), [])
+        why = by_title.get(text) or (same[0] if len(same) == 1 else None)
+        if why is None and not same and not item.get("typed"):
+            why = _why_of_renamed(text, whys)
         if why:
             item["why"] = why
     return items

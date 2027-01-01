@@ -53,6 +53,24 @@ def test_a_task_renamed_after_it_was_taken_keeps_its_hover():
     assert "why" not in other
 
 
+def bonus(suggestions, *tasks):
+    return _extract_bonus("### AI Suggested: Top 3\n" + "\n".join(suggestions) + "\n\n### Bonus\n"
+                          + "\n".join(f"{i}. [ ] {t}" for i, t in enumerate(tasks, 1)) + "\n")
+
+
+def test_two_titles_that_differ_only_in_brackets_keep_their_own_hover():
+    got = bonus(["1. Review budget (Q1) — first quarter", "2. Review budget (Q2) — second quarter"],
+                "Review budget (Q2)", "Review budget (Q1)", "Review budget")
+    assert text(got[0]["why"]["what"]) == "Second quarter"
+    assert text(got[1]["why"]["what"]) == "First quarter"
+    assert "why" not in got[2]
+
+
+def test_a_typed_task_that_only_sounds_similar_has_no_hover():
+    got = bonus(["1. Send board meeting recap — notes for the board. From: email"], "Board meeting prep")
+    assert "why" not in got[0]
+
+
 @pytest.fixture
 def client(tmp_path):
     v = tmp_path / "vault"

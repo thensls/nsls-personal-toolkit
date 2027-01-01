@@ -89,8 +89,15 @@ html[data-theme="dark"] .nsls-goal-pop { background: var(--nsls-popover); border
 .nsls-why-pop .k:first-child { margin-top: 0; }
 .nsls-why-pop .h { margin-top: 0.45rem; opacity: 0.75; font-size: 0.7rem; }
 .nsls-why-pop a { color: var(--nsls-teal); text-decoration: underline; }
-.nsls-why:hover > .nsls-why-pop, .nsls-tcard-hrs.nsls-why:focus-within > .nsls-why-pop {
+.nsls-why:hover > .nsls-why-pop, .nsls-why:focus-within > .nsls-why-pop {
   opacity: 1; visibility: visible; transition: opacity .12s .12s, visibility 0s .12s;
+}
+/* On a narrow screen it sits along the bottom edge, so it can't run off the side. */
+@media (max-width: 640px) {
+  .nsls-why-pop, .nsls-why--right .nsls-why-pop {
+    position: fixed; left: 12px; right: 12px; bottom: 12px; width: auto; max-width: none;
+  }
+  .nsls-why-pop::after { content: none; }
 }
 html[data-theme="dark"] .nsls-why-pop { background: var(--nsls-popover); border: 1px solid var(--nsls-disc-empty); }
 /* Command Center rows: icon and title side by side in the task column. */
