@@ -112,6 +112,16 @@ def test_deleting_a_typed_task_with_a_dash_settles_only_that_task(vault):
     assert (check(vault, "Call Jo — budget") or ("",))[0] != "exact"
 
 
+def test_a_task_taken_up_again_with_a_note_after_a_dash_is_live(vault):
+    note(vault, 20, "### Deleted\n- Fix the form")
+    note(vault, 10, "### My Top 3\n1. [ ] Fix the form — for Sam")
+    assert check(vault, "Fix the form — for Sam — still open") is None
+    assert "fix the form" not in _recent_dispositions(vault, TODAY.isoformat())
+    # Deleting that longer task again doesn't bring the short one back to life.
+    note(vault, 5, "### My Top 3\n1. [ ] Fix the form — for Sam\n\n### Deleted\n- Fix the form — for Sam")
+    assert check(vault, "Fix the form — for Sam")[0] == "exact"
+
+
 def test_page_rereads_only_when_an_earlier_note_changes(vault, monkeypatch):
     from companion import server
     rules = server._settled_rules()

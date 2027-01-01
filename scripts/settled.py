@@ -153,7 +153,9 @@ def settled(vault: Path, today: date, include_today: bool = False) -> List[dict]
                 out.append({"kind": kind, "date": path.stem, "title": text,
                             "detail": more.get(key, text)})
         gone = {key_of(t) for t in deleted}
-        live |= {key_of(t) for t in items(plan)} - gone
+        # "Fix the form — for Sam" in the plan takes "Fix the form" up again.
+        live |= {k for t in items(plan) if key_of(t) not in gone
+                 for k in (key_of(t), key_of(title_of(t)))} - gone
     return out
 
 
