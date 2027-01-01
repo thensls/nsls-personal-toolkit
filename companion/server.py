@@ -366,7 +366,7 @@ def _extract_whys(morning_section: str) -> list[dict]:
         what, source = ((detail[:cut[-1].start()], detail[cut[-1].end():]) if cut else (detail, ""))
         what = what.strip()
         out.append({"title": title, "detail": detail, "renamed": "",
-                    "what": _linked(what[:1].upper() + what[1:]), "source": _linked(source.strip())})
+                    "what": _linked(what if _LINK_RE.match(what) else what[:1].upper() + what[1:]), "source": _linked(source.strip())})
     return out
 
 
@@ -403,7 +403,11 @@ def _with_whys(items: list[dict], whys: list[dict]) -> list[dict]:
         if not text or not whys:
             continue
         same = by_key.get(_norm_suggestion(text), [])
-        why = by_title.get(text) or (same[0] if len(same) == 1 else None)
+        why = by_title.get(text)
+        # Without the full title, a bracket may be missing but never different.
+        if why is None and len(same) == 1 and not (
+                text.rstrip().endswith(")") and same[0]["title"].endswith(")")):
+            why = same[0]
         if why is None and not same and not item.get("typed"):
             why = _why_of_renamed(text, whys)
         if why:

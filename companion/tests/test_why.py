@@ -66,6 +66,17 @@ def test_two_titles_that_differ_only_in_brackets_keep_their_own_hover():
     assert "why" not in got[2]
 
 
+def test_a_different_bracket_is_a_different_task_but_a_missing_one_is_not():
+    got = bonus(["1. Review budget (Q1) — first quarter"], "Review budget (Q2)", "Review budget")
+    assert "why" not in got[0]
+    assert text(got[1]["why"]["what"]) == "First quarter"
+
+
+def test_an_explanation_that_starts_with_a_link_keeps_the_link():
+    w = whys("1. Read it — https://example.com/a has the details")[0]
+    assert w["what"][0]["url"] == "https://example.com/a"
+
+
 def test_a_typed_task_that_only_sounds_similar_has_no_hover():
     got = bonus(["1. Send board meeting recap — notes for the board. From: email"], "Board meeting prep")
     assert "why" not in got[0]
