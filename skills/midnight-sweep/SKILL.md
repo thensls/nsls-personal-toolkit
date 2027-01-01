@@ -271,12 +271,11 @@ already-logged ask ended up on a morning list. Open-day's Step 2n
 
 - **Deleted stays deleted.** Before ranking, run every candidate, waiting items
   included, through the settled check
-  (`~/.claude/local-plugins/nsls-personal-toolkit/scripts/settled.py --check <file>`)
+  (`python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/settled.py --check <file>`)
   and follow open-day Step 2c's "Run the settled check" rules. This covers the
   previous sweep file's suggestions and the task board too: an item the builder
   deleted doesn't come back because an old sweep, a board card, the work plan or
-  an open pull request still lists it. Also drop what was deleted in
-  `SWEEP_DAY`'s own note, which the script leaves to you when it is today's.
+  an open pull request still lists it. It reads `SWEEP_DAY`'s own note too.
 
 Classify every candidate as open, done (cited), possibly moot (cited), or
 waiting. **If a source that would settle a candidate couldn't be read, say so

@@ -74,9 +74,68 @@ def test_a_task_taken_up_again_is_live(vault):
     assert check(vault, "Paint the shed")[0] == "exact"
 
 
-def test_todays_marks_are_left_out(vault):
+def test_today_counts_for_the_skills_but_not_the_page(vault):
+    """Close-day runs the same evening: this morning's deletion must count."""
     note(vault, 0, "### Deleted\n- Paint the shed")
     assert check(vault, "Paint the shed") is None
+    known = settled.settled(vault, TODAY, include_today=True)
+    assert settled.match("Repaint shed: paint is peeling", known)[0] == "words"
+    assert "paint the shed" not in _recent_dispositions(vault, TODAY.isoformat())
+
+
+def test_suffixed_top_3_heading_counts_as_taken_up(vault):
+    note(vault, 20, "### Deleted\n- Paint the shed")
+    note(vault, 10, "### My Top 3 (builder fills in)\n1. [ ] Paint the shed")
+    assert check(vault, "Paint the shed") is None
+
+
+def test_a_ticked_task_is_finished(vault):
+    note(vault, 2, "### My Top 3\n1. [x] Paint the shed\n2. [ ] Call the bank\n\n"
+                   "### Bonus\n1. [X] Send the invoice")
+    assert check(vault, "Paint the shed")[1]["kind"] == "DONE"
+    assert check(vault, "Send the invoice")[1]["kind"] == "DONE"
+    assert check(vault, "Call the bank") is None
+
+
+def test_detail_after_a_plain_hyphen_is_kept_for_the_reference(vault):
+    note(vault, 1, "### AI Suggested: Top 3\n1. Ask Jenna - employee-profiles#174: review\n\n"
+                   "### Deleted\n- Ask Jenna")
+    assert check(vault, "Paging change, employee-profiles#174")[0] == "ref"
+
+
+def test_deleting_a_typed_task_with_a_dash_settles_only_that_task(vault):
+    note(vault, 20, "### Deleted\n- Call Jo — about the roster")
+    gone = _recent_dispositions(vault, TODAY.isoformat())
+    assert "call jo" not in gone and "call jo — about the roster" in gone
+    how, _ = check(vault, "Call Jo — about the roster")
+    assert how == "exact"
+    assert (check(vault, "Call Jo — budget") or ("",))[0] != "exact"
+
+
+def test_page_rereads_only_when_an_earlier_note_changes(vault, monkeypatch):
+    from companion import server
+    rules = server._settled_rules()
+    reads = []
+    real = rules.settled
+    monkeypatch.setattr(rules, "settled", lambda *a, **k: reads.append(1) or real(*a, **k))
+    note(vault, 20, "### Deleted\n- Paint the shed")
+    for body in ("one", "two", "three"):
+        note(vault, 0, body)
+        assert "paint the shed" in _recent_dispositions(vault, TODAY.isoformat())
+    assert len(reads) == 1
+    note(vault, 15, "### Deleted\n- Call the bank")
+    assert "call the bank" in _recent_dispositions(vault, TODAY.isoformat())
+    assert len(reads) == 2
+
+
+def test_a_changed_rule_script_restarts_the_page(tmp_path):
+    from companion.cli import _code_fingerprint
+    (tmp_path / "companion").mkdir()
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "settled.py").write_text("A = 1\n")
+    before = _code_fingerprint(tmp_path / "companion")
+    (tmp_path / "scripts" / "settled.py").write_text("A = 2\n")
+    assert before and _code_fingerprint(tmp_path / "companion") != before
 
 
 def test_page_hides_a_month_old_deletion(vault):

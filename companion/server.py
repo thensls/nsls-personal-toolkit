@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import logging
 import math
+import os
 import queue
 import re
 import time
@@ -638,13 +639,26 @@ def _settled_rules():
     return module
 
 
+@lru_cache(maxsize=4)
+def _deleted_titles(vault_path: Path, today: date, _stamp: tuple) -> frozenset[str]:
+    return frozenset(_norm_suggestion(e["title"])
+                     for e in _settled_rules().settled(vault_path, today)
+                     if e["kind"] == "DELETED")
+
+
 def _deleted_for_good(vault_path: Path, today: date) -> set[str]:
     """Titles deleted in the past year and not taken up again since. A deleted
-    task used to come back after seven days."""
+    task used to come back after seven days.
+
+    Every click on the page asks, so a year of notes is read again only when
+    an earlier note changed. Today's note changes on every click and is not
+    part of the answer, so it is left out of the stamp."""
     try:
-        return {_norm_suggestion(e["title"])
-                for e in _settled_rules().settled(vault_path, today)
-                if e["kind"] == "DELETED"}
+        with os.scandir(vault_path / "01-daily") as found:
+            stamp = tuple(sorted(
+                (f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in found
+                if f.name.endswith(".md") and f.name[:-3] < today.isoformat()))
+        return set(_deleted_titles(vault_path, today, stamp))
     except Exception:  # noqa: BLE001 - the page must still open without it
         logging.getLogger(__name__).exception("Couldn't read the list of deleted tasks")
         return set()

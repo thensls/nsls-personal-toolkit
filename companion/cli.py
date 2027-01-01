@@ -46,8 +46,11 @@ def _code_fingerprint(root: Path = _COMPANION_DIR) -> str:
             p for pattern in ("*.py", "templates/**/*", "static/**/*")
             for p in root.glob(pattern) if p.is_file()
         )
+        # The page also loads these two rule scripts, and keeps them loaded.
+        files += [p for p in (root.parent / "scripts" / n for n in ("last_day.py", "settled.py"))
+                  if p.is_file()]
         for p in files:
-            h.update(p.relative_to(root).as_posix().encode("utf-8"))
+            h.update(p.relative_to(root.parent).as_posix().encode("utf-8"))
             h.update(b"\0")
             h.update(p.read_bytes())
     except OSError:

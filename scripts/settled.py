@@ -27,8 +27,8 @@ once more and leaves the list.
 
 exact = same title; ref = same pull request or issue (repo#123); words = most
 of the same meaningful words. ref and words are for judgement, not proof. It
-prints "NO MATCHES" when nothing matches. Today's note is left out: today's
-marks show as live state on the planning page.
+prints "NO MATCHES" when nothing matches. Today's note counts, so what was
+deleted this morning isn't suggested again by tonight's close.
 
 Usage: settled.py [--check FILE] [--today YYYY-MM-DD] [--vault PATH]
 
@@ -50,6 +50,7 @@ from last_day import env_value, section, split_note  # noqa: E402
 DELETED_DAYS = 365
 DONE_DAYS = 30
 
+_TICKED = re.compile(r"^\s*(?:\d+\.|[-*])\s+\[[xX]\]\s*(\S.*)$")
 _ITEM = re.compile(r"^\s*(?:\d+\.|[-*])\s+(?:\[[ xX]\]\s*)?(\S.*)$")
 _TAG = re.compile(r"^(optional\s+nsls:|optional:|\(pers\)|pers:)\s*", re.I)
 _REF = re.compile(r"\b([A-Za-z0-9][\w.-]*)#(\d+)\b")
@@ -66,12 +67,16 @@ def clean(line: str) -> str:
 
 
 def title_of(text: str) -> str:
-    """The title alone: what stands before a spaced dash."""
-    return re.split(r"\s+[—–]\s+", text, maxsplit=1)[0].strip()
+    """A suggestion's title alone: what stands before a spaced dash, cut the
+    same way as the planning page."""
+    return re.split(r"\s+[—–-]\s+", text, maxsplit=1)[0].strip()
 
 
 def key_of(text: str) -> str:
-    t = _TAG.sub("", title_of(text))
+    """One key per title. The caller cuts a suggestion's detail off first: a
+    task the builder typed keeps its dash, or deleting "Call Jo — roster"
+    would also settle "Call Jo"."""
+    t = _TAG.sub("", text)
     t = re.sub(r"\s*\([^)]*\)\s*$", "", t)
     return re.sub(r"\s+", " ", t).strip().lower()
 
@@ -99,19 +104,34 @@ def details(body: List[str]) -> Dict[str, str]:
             inside = line.startswith("### AI Suggested")
         elif inside and _ITEM.match(line):
             text = clean(_ITEM.match(line).group(1))
-            out.setdefault(key_of(text), text)
+            out.setdefault(key_of(title_of(text)), text)
     return out
 
 
-def settled(vault: Path, today: date) -> List[dict]:
-    """Newest first. Each: kind, date, title, detail."""
+def planned(body: List[str]) -> List[str]:
+    """Lines in Top 3 and Bonus. The Top 3 heading can carry a suffix, as in
+    "### My Top 3 (builder fills in)"."""
+    out: List[str] = []
+    inside = False
+    for line in body:
+        if re.match(r"^#{1,3}\s", line):
+            inside = bool(re.match(r"^### (My Top 3|Bonus)\b", line))
+        elif inside:
+            out.append(line)
+    return out
+
+
+def settled(vault: Path, today: date, include_today: bool = False) -> List[dict]:
+    """Newest first. Each: kind, date, title, detail. The planning page leaves
+    today out, because it shows today's marks as live state."""
     out: List[dict] = []
     seen: Set[str] = set()
     live: Set[str] = set()   # taken again in a later note
     oldest = (today - timedelta(days=DELETED_DAYS)).isoformat()
     done_from = (today - timedelta(days=DONE_DAYS)).isoformat()
     days = [p for p in (vault / "01-daily").glob("????-??-??.md")
-            if oldest <= p.stem < today.isoformat()]
+            if oldest <= p.stem < today.isoformat()
+            or (include_today and p.stem == today.isoformat())]
     for path in sorted(days, reverse=True):
         try:
             _, body = split_note(path.read_text(encoding="utf-8"))
@@ -119,7 +139,9 @@ def settled(vault: Path, today: date) -> List[dict]:
             continue
         more = details(body)
         deleted = items(section(body, "### Deleted"))
-        done = items(section(body, "### Done")) + items(section(body, "### Dismissed"))
+        plan = planned(body)
+        done = (items(section(body, "### Done")) + items(section(body, "### Dismissed"))
+                + [clean(m.group(1)) for m in map(_TICKED.match, plan) if m])
         for kind, found in (("DELETED", deleted), ("DONE", done)):
             if kind == "DONE" and path.stem < done_from:
                 continue
@@ -128,19 +150,20 @@ def settled(vault: Path, today: date) -> List[dict]:
                 if not key or key in seen or (kind == "DELETED" and key in live):
                     continue
                 seen.add(key)
-                out.append({"kind": kind, "date": path.stem, "title": title_of(text),
+                out.append({"kind": kind, "date": path.stem, "title": text,
                             "detail": more.get(key, text)})
         gone = {key_of(t) for t in deleted}
-        live |= {key_of(t) for h in ("### My Top 3", "### Bonus")
-                 for t in items(section(body, h))} - gone
+        live |= {key_of(t) for t in items(plan)} - gone
     return out
 
 
 def match(candidate: str, known: List[dict]) -> Optional[tuple]:
     """(how, entry) for the strongest match, or None."""
-    key, refs, words = key_of(candidate), refs_of(candidate), words_of(candidate)
+    title = title_of(candidate)
+    keys = {key_of(title), key_of(candidate)} - {""}
+    refs, words = refs_of(candidate), words_of(title)
     for e in known:
-        if key and key == key_of(e["title"]):
+        if key_of(e["title"]) in keys:
             return "exact", e
     for e in known:
         if refs & refs_of(e["detail"] + " " + e["title"]):
@@ -166,7 +189,7 @@ def main(argv: Optional[list] = None) -> int:
         print("NO VAULT: no daily notes found, so nothing could be checked")
         return 2
     today = datetime.strptime(args.today, "%Y-%m-%d").date() if args.today else date.today()
-    known = settled(Path(vault).expanduser(), today)
+    known = settled(Path(vault).expanduser(), today, include_today=True)
     if args.check is None:
         for e in known:
             print(f"{e['kind']} {e['date']} | {e['title']} | {e['detail']}")
