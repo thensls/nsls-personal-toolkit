@@ -77,6 +77,14 @@ def test_an_explanation_that_starts_with_a_link_keeps_the_link():
     assert w["what"][0]["url"] == "https://example.com/a"
 
 
+@pytest.mark.parametrize("written", [
+    "See https://example.com/Retro_(meeting).", "See [notes](https://example.com/Retro_(meeting)).",
+    "See (https://example.com/Retro_(meeting))"])
+def test_an_address_with_brackets_is_kept_whole(written):
+    w = whys("1. Read it — " + written)[0]
+    assert [p["url"] for p in w["what"] if p["url"]] == ["https://example.com/Retro_(meeting)"]
+
+
 def test_a_typed_task_that_only_sounds_similar_has_no_hover():
     got = bonus(["1. Send board meeting recap — notes for the board. From: email"], "Board meeting prep")
     assert "why" not in got[0]

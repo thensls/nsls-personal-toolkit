@@ -317,7 +317,9 @@ def _extract_numbered_checkbox_list_raw(section: str, heading: str) -> list[dict
     return items
 
 
-_LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)|(https?://[^\s<>()\[\]]+)")
+# A web address, with any brackets it opens also closed: …/Retro_(meeting)
+_URL = r"https?://(?:[^\s<>()\[\]]|\([^\s<>()]*\))+"
+_LINK_RE = re.compile(rf"\[([^\]]+)\]\(({_URL})\)|({_URL})")
 _FROM_RE = re.compile(r"(?:^|\s)From:\s+")
 
 
