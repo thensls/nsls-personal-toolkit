@@ -368,6 +368,34 @@ Extract the `## Carrying Over` section plus any unfinished `### My Top 3` / `###
 
 **Exclude what was deleted or done.** Skip any item that appears in that note's `### Deleted`, `### Done`, or `### Dismissed` subsections (companion-written) — a deleted item must never resurface. (The companion enforces this too; do it here so the chat path and the AI-Suggested section you write don't reintroduce it.)
 
+**Run the settled check on every suggestion before you write it.** Put the
+candidate lines, with their detail, in a scratch file (one per line, every
+section, "Waiting on others" included) and run:
+
+```bash
+python3 ~/.claude/local-plugins/nsls-personal-toolkit/scripts/settled.py --check <file>
+```
+
+It compares them with everything the builder deleted in the past year and
+finished in the past 30 days, and prints a `MATCH` line for each one that looks
+settled, even in new words or by the same pull request.
+
+- **A deleted task stays deleted, whatever the new wording.** Drop every
+  `MATCH` on a `DELETED` item. The one exception is a *new* request made to the
+  builder after that date, by a person: then write it as the new request and
+  cite it. The old signal still being open (a pull request unmerged, a question
+  unanswered, a card still on the board, a line still in the work plan) is not
+  new.
+- **A finished task is dropped too**, unless it is a fresh round of something
+  that repeats (this week's note, this month's invoice).
+- `words` and `ref` matches can be wrong. Keep one only when it is plainly a
+  different task.
+- **Then read the list itself** (the same script with no `--check`) for
+  anything that means the same in words it couldn't match. A bundle ("Kevin:
+  merge X, plus 5 more") settles each thing in it.
+- If it prints `NO VAULT`, give it the vault with `--vault`. In test mode
+  always give it the test vault.
+
 **Dedupe before presenting.** Carry-overs and the AI-suggested items often describe the *same task in different words* (close-day reworded a carry-over). Collapse those to a single suggestion — prefer the AI/curated wording — so the builder never sees the same task twice. Match on meaning, not just exact string.
 
 **Carry-overs are candidates, not commitments.** Per the Seeding Principle, place every carry-over into the **candidate pool** (`### AI Suggested: …`), never directly into `### My Top 3` or `### Bonus`. The builder decides in the companion where each lands (one-click Top 3 / Bonus / Defer / Delete). Leaving `### Bonus` empty is deliberate — a carry-over pre-dropped into Bonus can only be promoted by copy/paste.
@@ -774,8 +802,8 @@ NOT match a parenthetically-cited candidate, and silently leaves the row
 unchecked.
 
 **Expect fewer pre-checked rows than you listed, and don't fight it.**
-`_recent_dispositions` buries anything marked Done/Deleted/Dismissed in the
-previous **7 days** of notes. So an item the builder already closed last week
+`_recent_dispositions` buries anything marked Done/Dismissed in the
+previous **7 days** of notes, and anything Deleted in the past year. So an item the builder already closed last week
 will not appear at all — correctly; it is finished and gone. Only completions
 they have *not* already dispositioned surface as pre-checked rows. If your
 "Likely already done" list is mostly items from the last week's `### Done`
@@ -785,7 +813,7 @@ notes first (source 1) and leave those out.
 Rules:
 - **Always cite the evidence inline, in a trailing parenthetical** — source + date + the quoted phrase. The builder needs to audit the call, and a bare "likely done" is unauditable. A dash-led citation is stripped before display, which produces exactly that unauditable row — see the matching rule above.
 - **Never hide the item.** Suppressing it silently means a genuinely-open task disappears with no trace. Pre-checked and visible is the honest default; the builder unchecks if you got it wrong.
-- **Only today's note pre-checks; prior days bury.** `_recent_dispositions` tombstones anything marked Done/Deleted in the *previous* week's notes, so a correctly-completed item won't resurface tomorrow — and if the builder unchecks a wrong call today, no tombstone is written. This is why pre-checking is safe and silent suppression is not.
+- **Only today's note pre-checks; prior days bury.** `_recent_dispositions` tombstones anything marked Done in the *previous* week's notes or Deleted in the past year, so a correctly-completed item won't resurface tomorrow — and if the builder unchecks a wrong call today, no tombstone is written. This is why pre-checking is safe and silent suppression is not.
 - **Separate "done" from "gone."** Work that vanished from the quicknote without a completion signal goes under `### AI Suggested: Possibly dropped` instead, and is **not** added to `### Done` — the builder confirms the kill rather than having it recorded as an achievement.
 - If a source disagrees with the board, **trust the completion source** and say so in one line — the board is the thing that's stale.
 
