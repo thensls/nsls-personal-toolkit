@@ -19,7 +19,16 @@
   {# What little the list a suggestion came from adds, on hover only. #}
   {% set note = 'Looks already done' if 'already done' in src else 'May no longer be needed' if 'Possibly' in src
      else 'Could be handed to someone else' if 'Delegate' in src else 'Carried over ' ~ src if src.startswith('from ') else '' %}
+  {% if card.why %}
+  {# Hover or tab to the hours (an eye when there's no estimate) to see what
+     the task is. The title stays free for editing. #}
+  <span class="nsls-tcard-hrs nsls-why" tabindex="0" aria-label="What this is">
+    {%- if card.est %}<span class="nsls-why-mark">{{ '%g'|format(card.est) }}h</span>{% else %}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8S4 3.75 8 3.75 14.5 8 14.5 8 12 12.25 8 12.25 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="1.9"/></svg>{% endif %}
+    {% with why=card.why, est=card.est %}{% include "_components/why_pop.html" %}{% endwith %}
+  </span>
+  {% else %}
   <span class="nsls-tcard-hrs" title="Estimated hours left">{{ ('%g'|format(card.est)) ~ 'h' if card.est else '' }}</span>
+  {% endif %}
   {# Editable like a Top 3 title, and it wraps so the whole line is readable.
      The old title rides along from render time; the reply is the whole plan,
      so each card then carries its new one. #}
@@ -39,15 +48,16 @@
          hx-vals='{"index": "{{ card.raw_index }}"}'
          hx-trigger="change" hx-swap="none"
          hx-on:htmx:response-error="window.__toolkitErrorToast(event)">
-  <span class="nsls-est">
+  <span class="nsls-est{% if card.why %} nsls-why nsls-why--right{% endif %}">
     <input type="text" inputmode="decimal" name="hours" autocomplete="off"
            value="{{ '%g'|format(card.est) if card.est else '' }}" placeholder="—"
-           aria-label="Estimated hours" title="Estimated hours (timeboxing)"
+           aria-label="Estimated hours"{% if not card.why %} title="Estimated hours (timeboxing)"{% endif %}
            hx-post="/set-estimate"
            hx-vals='{"section":"{{ lane }}","index":"{{ card.raw_index }}"}'
            hx-trigger="change, keyup[key=='Enter']" hx-swap="none"
            hx-on:htmx:response-error="window.__toolkitErrorToast(event)">
     <span class="u">h</span>
+    {% if card.why %}{% with why=card.why, est=card.est %}{% include "_components/why_pop.html" %}{% endwith %}{% endif %}
   </span>
   {% endif %}
   <span class="nsls-pills" role="group" aria-label="Where this task goes">

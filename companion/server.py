@@ -317,14 +317,116 @@ def _extract_numbered_checkbox_list_raw(section: str, heading: str) -> list[dict
     return items
 
 
+# A web address, with any brackets it opens also closed: …/Retro_(meeting)
+_URL = r"https?://(?:[^\s<>()\[\]]|\([^\s<>()]*\))+"
+_LINK_RE = re.compile(rf"\[([^\]]+)\]\(({_URL})\)|({_URL})")
+_FROM_RE = re.compile(r"(?:^|\s)From:\s+")
+
+
+def _linked(text: str) -> list[dict]:
+    """Text cut into {"text", "url"} pieces. Only http(s) links become links."""
+    out, at = [], 0
+    for m in _LINK_RE.finditer(text):
+        url = m[2] or m[3].rstrip(".,;:")
+        end = m.end() if m[2] else m.start() + len(url)
+        if m.start() > at:
+            out.append({"text": text[at:m.start()], "url": ""})
+        out.append({"text": m[1] or "open", "url": url})
+        at = end
+    if text[at:]:
+        out.append({"text": text[at:], "url": ""})
+    return out
+
+
+def _extract_whys(morning_section: str) -> list[dict]:
+    """What each suggestion is and where it came from, for the hover on its
+    hours. Each: title, detail (as written), what, source.
+
+    Open-day writes `<title> — <what it is>. From: <where, who, when>`. Older
+    lines have no "From:", and some keep their citation in a closing
+    parenthetical; both are shown as written."""
+    out: list[dict] = []
+    inside = False
+    for line in morning_section.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            inside = bool(_AI_SUGGEST_HEADING_RE.match(stripped))
+            continue
+        m = _AI_ITEM_LEAD_RE.match(line) if inside else None
+        if not m:
+            continue
+        raw = re.sub(r"<!--.*?-->", "", m.group(1)).replace("**", "").strip()
+        title = _clean_ai_item(raw)
+        parts = re.split(r"\s+[—–-]\s+", raw, maxsplit=1)
+        detail = parts[1].strip() if len(parts) > 1 else ""
+        if not detail:
+            cited = re.search(r"\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$", title)
+            detail = cited[1].strip() if cited else ""
+        if not title or not detail:
+            continue
+        cut = list(_FROM_RE.finditer(detail))
+        what, source = ((detail[:cut[-1].start()], detail[cut[-1].end():]) if cut else (detail, ""))
+        what = what.strip()
+        out.append({"title": title, "detail": detail, "renamed": "",
+                    "what": _linked(what if _LINK_RE.match(what) else what[:1].upper() + what[1:]), "source": _linked(source.strip())})
+    return out
+
+
+def _why_of_renamed(text: str, whys: list[dict]) -> dict | None:
+    """The suggestion a task was renamed from, when one shares at least three
+    quarters of its words. The note doesn't record renames, so a task the
+    builder typed can land here too: the bar is high, a tie shows nothing, and
+    the pop-up names the suggestion it used."""
+    try:
+        words_of = _settled_rules().words_of
+        mine = words_of(text)
+        scored = []
+        for w in whys:
+            other = words_of(w["title"])
+            shared = len(mine & other)
+            if shared >= 2 and shared / max(len(mine), len(other)) >= 0.75:
+                scored.append((shared, w))
+    except Exception:  # noqa: BLE001 - the page must still open without it
+        return None
+    top = max((s for s, _ in scored), default=0)
+    best = [w for s, w in scored if s == top]
+    return dict(best[0], renamed=best[0]["title"]) if len(best) == 1 else None
+
+
+def _with_whys(items: list[dict], whys: list[dict]) -> list[dict]:
+    """Add `why` to each item whose suggestion said what it is. The full title
+    comes first: "Review budget (Q1)" and "(Q2)" must never show each other's."""
+    by_title = {w["title"]: w for w in reversed(whys)}
+    by_key: dict[str, list[dict]] = {}
+    for w in whys:
+        by_key.setdefault(_norm_suggestion(w["title"]), []).append(w)
+    for item in items:
+        text = item.get("text") or ""
+        if not text or not whys:
+            continue
+        same = by_key.get(_norm_suggestion(text), [])
+        why = by_title.get(text)
+        # Without the full title, a bracket may be missing but never different.
+        if why is None and len(same) == 1 and not (
+                text.rstrip().endswith(")") and same[0]["title"].endswith(")")):
+            why = same[0]
+        if why is None and not same and not item.get("typed"):
+            why = _why_of_renamed(text, whys)
+        if why:
+            item["why"] = why
+    return items
+
+
 def _extract_top_3(morning_section: str) -> list[dict]:
-    return _with_serves(_extract_numbered_checkbox_list(morning_section, "### My Top 3"),
-                        _extract_serves(morning_section))
+    return _with_whys(_with_serves(
+        _extract_numbered_checkbox_list(morning_section, "### My Top 3"),
+        _extract_serves(morning_section)), _extract_whys(morning_section))
 
 
 def _extract_bonus(morning_section: str) -> list[dict]:
-    return _with_serves(_extract_numbered_checkbox_list(morning_section, "### Bonus"),
-                        _extract_serves(morning_section))
+    return _with_whys(_with_serves(
+        _extract_numbered_checkbox_list(morning_section, "### Bonus"),
+        _extract_serves(morning_section)), _extract_whys(morning_section))
 
 
 def _extract_unplanned(morning_section: str) -> list[dict]:
@@ -713,6 +815,9 @@ def _build_plan_context(daily_md: str, vault_path: Path, today: str,
     # every Plan-your-day render shows the same labels.
     _with_serves(priorities, serves)
     _with_serves(bonus, serves)
+    whys = _extract_whys(morning)
+    for group in (suggestions, priorities, bonus):
+        _with_whys(group, whys)
 
     priority_texts = {p["text"] for p in priorities if p.get("text")}
     bonus_texts = {b["text"] for b in bonus if b.get("text")}

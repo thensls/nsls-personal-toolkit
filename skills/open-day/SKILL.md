@@ -767,39 +767,43 @@ Every item judged already-complete still goes into the candidate pool, in its ow
 
 ```markdown
 ### AI Suggested: Likely already done
-1. Ship the reporting skill (quicknote 2026-08-15: "reporting skill now shipped")
-2. Docs site refresh (quicknote 2026-08-15: "docs site 100% DONE")
+1. Ship the reporting skill — The skill that drafts the weekly report. Your note says "reporting skill now shipped". From: your quicknote, 2026-08-15
+2. Docs site refresh — New pages for the docs site. Your note says "docs site 100% DONE". From: your quicknote, 2026-08-15
 
 ### Done
-- Ship the reporting skill (quicknote 2026-08-15: "reporting skill now shipped")
-- Docs site refresh (quicknote 2026-08-15: "docs site 100% DONE")
+- Ship the reporting skill
+- Docs site refresh
 ```
 
-**Cite in a trailing parenthetical — never after a dash.** This is the part that
-is easy to get wrong, and getting it wrong silently deletes the evidence the
-rule above depends on.
+**Write every suggestion so the builder knows what it is.** They read a short
+title with no memory of the thread behind it. Everything after the spaced dash
+is hidden from the title and shown when they hover the task's hours, so write
+it for them, not as a note to yourself:
 
-`_extract_ai_suggestions` appends `{"text": cleaned}` and **discards the raw
-line**, where `cleaned` is `_clean_ai_item(raw)`. `_clean_ai_item` cuts at the
-first ` — ` / ` – ` / ` - ` separator (whitespace on *both* sides). So a
-dash-cited candidate loses its citation from the **rendered row as well as the
-matching key** — the builder sees a bare "likely done" with no source and
-cannot audit it. Parentheses and brackets pass through untouched, and a date
-like `2026-08-15` is safe inside one because its hyphens have no surrounding
-whitespace. Verified against `companion/server.py`:
+```markdown
+1. Pick the better of two job lists — A colleague asked the whole channel to compare two AI-written job lists for ten made-up members. Optional, and it was due Wednesday. From: Slack post in #product-dev, Sam, Dec 28 ([open](https://example.slack.com/archives/C0/p1))
+```
 
-| Candidate line | What the builder sees |
-|---|---|
-| `Ship the reporting skill — quicknote 2026-08-15: "shipped"` | `Ship the reporting skill` — ❌ citation gone |
-| `Ship the reporting skill (quicknote 2026-08-15: "shipped")` | the full line — ✅ citation intact |
+- **What it is:** one or two plain sentences. Who wants it, what the builder
+  would do, and why now. Explain any name or term they might not recognise. A
+  pull request number, a repo name or a plan number alone explains nothing.
+- **`From:`** comes last: the kind of source (Slack DM, Slack channel post,
+  email, meeting, pull request, task board, Claude thread, automated alert, the
+  builder's own note), who, and when. Say so plainly when it was an automated
+  alert or a post to everyone: it was never sent to the builder personally.
+- **Link it** whenever the source has a link, as `([open](https://…))`. Never
+  make one up, and never leave out `From:`. If you can't tell where an item
+  came from, write `From: not recorded, carried over from <date>`.
+- **If you can't say in plain words what an item is, look it up before you
+  seed it.** If you still can't, leave it out and say so in the capacity line.
+- This covers every section, "Waiting on others", "Possibly moot" and "Likely
+  already done" included, and lines copied from a sweep or an earlier note:
+  add what they lack.
 
-**The `### Done` line must equal the rendered text character for character**,
-parenthetical included. The comparison is **exact and case-sensitive**:
-`_build_plan_context` tests `s["text"] in done` against the raw `- ` lines, with
-none of the normalisation `_norm_suggestion` applies elsewhere. Write the same
-full line in both places. A `### Done` line trimmed to the bare task text does
-NOT match a parenthetically-cited candidate, and silently leaves the row
-unchecked.
+**The `### Done` line must equal the shown title character for character**:
+the text before the spaced dash, and nothing after it. The comparison is
+**exact and case-sensitive** (`_build_plan_context` tests `s["text"] in done`),
+so a longer or reworded line silently leaves the row unchecked.
 
 **Expect fewer pre-checked rows than you listed, and don't fight it.**
 `_recent_dispositions` buries anything marked Done/Dismissed in the
@@ -811,15 +815,15 @@ sections, you are re-deriving work the builder already closed: check the recent
 notes first (source 1) and leave those out.
 
 Rules:
-- **Always cite the evidence inline, in a trailing parenthetical** — source + date + the quoted phrase. The builder needs to audit the call, and a bare "likely done" is unauditable. A dash-led citation is stripped before display, which produces exactly that unauditable row — see the matching rule above.
+- **Always cite the evidence after the dash**: the quoted phrase in what it is, and the source and date in `From:`. The builder needs to audit the call, and a bare "likely done" is unauditable.
 - **Never hide the item.** Suppressing it silently means a genuinely-open task disappears with no trace. Pre-checked and visible is the honest default; the builder unchecks if you got it wrong.
 - **Only today's note pre-checks; prior days bury.** `_recent_dispositions` tombstones anything marked Done in the *previous* week's notes or Deleted in the past year, so a correctly-completed item won't resurface tomorrow — and if the builder unchecks a wrong call today, no tombstone is written. This is why pre-checking is safe and silent suppression is not.
 - **Separate "done" from "gone."** Work that vanished from the quicknote without a completion signal goes under `### AI Suggested: Possibly dropped` instead, and is **not** added to `### Done` — the builder confirms the kill rather than having it recorded as an achievement.
 - If a source disagrees with the board, **trust the completion source** and say so in one line — the board is the thing that's stale.
 
-**Possibly moot: a decision changed the premise.** Work that a meeting, email or message made unnecessary goes under `### AI Suggested: Possibly moot`, cited in a trailing parenthetical like everything else, and is **not** added to `### Done`. It wasn't achieved, so it mustn't be recorded as an achievement. The builder deletes it with one click or keeps it.
+**Possibly moot: a decision changed the premise.** Work that a meeting, email or message made unnecessary goes under `### AI Suggested: Possibly moot`, cited like everything else, and is **not** added to `### Done`. It wasn't achieved, so it mustn't be recorded as an achievement. The builder deletes it with one click or keeps it.
 
-**New since yesterday: add it, cited.** Asks and action items found in sources 3–7 go into the candidate pool with their source in a trailing parenthetical: `Reply to Kevin on repo access (Slack DM, Nov 12: "what would it take?")`. Rank them with everything else; a fresh ask from a manager usually belongs near the top.
+**New since yesterday: add it, cited.** Asks and action items found in sources 3–7 go into the candidate pool in the same format: `Reply to Sam on repo access — Sam asked "what would it take?" to give them access to the reports repo. From: Slack DM from Sam, Nov 12 ([open](https://…))`. Rank them with everything else; a fresh ask from a manager usually belongs near the top.
 
 **Top up from the task board — only when it's worth it.** After the re-check, count the candidates still open. Board items come in two ways:
 
@@ -1036,9 +1040,10 @@ Ask the builder to confirm the project mapping if ambiguous rather than guessing
 **Priority tags (which NSLS priority or personal goal each task serves).**
 Pipe every task line you're about to show (Top 3, AI Suggested, Overdue, Also
 on the plate) through the tagger, one per line, and use what it returns. Send
-each task's title and any ` — ` context after it. Leave out the trailing
-parenthetical citation (it quotes other people's words, which say nothing
-about what the task serves) and any `<!--e:X-->` marker. **Never add, change
+each task's title and what it is (the text after the ` — `), cut before
+`From:`. Leave out the source, links, quoted phrases, any trailing
+parenthetical citation (none of them says what the task serves) and any
+`<!--e:X-->` marker. **Never add, change
 or infer a tag yourself**: no tag means the script found no match, and that
 task shows no tag.
 
@@ -1317,15 +1322,14 @@ hrv_ms: 61
 [preserved from close-day seed if it existed]
 
 <!-- AI-Suggested item format — write each item as a PLAIN numbered line:
-       1. <short title> — <optional context> <!--e:0.75-->
+       1. <short title> — <what it is, in plain words>. From: <source, who, when> ([open](<link>)) <!--e:0.75-->
      • The title is what the builder sees and what the task is called once
        taken: verb first, about 8 words, never more than ~60 characters
        ("Reply to Erin about reporting time", not the whole backstory).
-     • Context (who asked, when, links, why) goes AFTER a spaced dash ` — `.
-       The companion shows only the text before it, so the note keeps the
-       context for you and the screen stays short. Never put a ` — ` inside
-       the title itself. (Exception: "Likely already done" rows keep their
-       citation in a trailing parenthetical, per Step 2n.)
+     • What it is and where it came from go AFTER a spaced dash ` — `, in
+       every section: see "Write every suggestion so the builder knows what
+       it is" in Step 2n. The companion shows it when the builder hovers the
+       task's hours. Never put a ` — ` inside the title itself.
      • NEVER a checkbox (`1. [ ] text`) — these are suggestions, not tasks;
        a leaked `[ ]` shows in the companion's suggestion title and rides
        along when the item is taken.

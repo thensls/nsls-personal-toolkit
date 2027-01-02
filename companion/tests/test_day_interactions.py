@@ -272,7 +272,10 @@ def test_ai_suggestions_surface_in_plan_your_day(client_with_today):
     assert b"AI: Top 3" not in body
     assert b'title="Could be handed to someone else"' in body
     # Rationale / bold markers stripped from the visible item text
-    assert b"Blocks his merge" not in body  # rationale lives in the note, not the row
+    # The title is the task alone; the rationale shows on hovering its hours.
+    assert b">Reply to Joe on PR #142</textarea>" in body
+    assert body.count(b"Blocks his merge") == 1
+    assert b"Blocks his merge" in body.split(b'class="nsls-why-pop"', 1)[1]
     # Taking the suggestion as a priority writes it to Top 3.
     resp2 = client.post("/plan-action", data={
         "text": "Reply to Joe on PR #142", "action": "pri",

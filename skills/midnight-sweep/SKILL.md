@@ -392,8 +392,10 @@ that dies halfway never leaves a file that looks finished. `swept_through` is
 the start time from Step 1, with its UTC offset.
 
 Suggestion lines use open-day's format exactly, so open-day can copy them:
-the citation in a trailing parenthetical (never after a dash, which the
-Command Center strips) and the remaining estimate as `<!--e:X-->`.
+a short title, then ` — <what it is, in plain words>. From: <source, who,
+when> ([open](<link>))`, and the remaining estimate as `<!--e:X-->`. Open-day
+Step 2n, "Write every suggestion so the builder knows what it is", has the
+rules. Keep the link when you read the message: open-day can't find it later.
 
 ```markdown
 ---
@@ -413,17 +415,17 @@ missed:
 - Claude threads: "Security test" (rollout plan drafted, not finished).
 
 ## Suggestions for Wednesday, Nov 18
-1. Answer Alex on where the storage key lives (Slack DM, Nov 18 2:05 AM: "where does the key live?") <!--e:0.25-->
+1. Answer Alex on where the storage key lives — Alex is setting up file storage and can't finish without knowing which account holds the key. From: Slack DM from Alex, Nov 18, 2:05 AM ([open](https://example.slack.com/archives/D0/p1)) <!--e:0.25-->
 2. …
 
 ## Likely already done
-1. Record the demo video (Claude thread "Launch prep", Nov 17: "I've recorded it")
+1. Record the demo video — The launch demo your manager asked for. You said "I've recorded it". From: Claude thread "Launch prep", Nov 17
 
 ## Possibly moot
 1. …
 
 ## Waiting on others
-- Your manager: admin rights on the repos (asked Nov 17 10:47, no reply)
+- Your manager: grant admin rights — You need them on two repos to switch on the nightly backup; no reply yet. From: your Slack DM, Nov 17, 10:47 AM ([open](https://example.slack.com/archives/D0/p2))
 
 ## Re-check in the morning
 - Sam's account-merge confirmation (link expires Wednesday 6 PM): search Slack from Sam since the sweep.
@@ -442,7 +444,7 @@ missed:
 The security test passed and four PRs merged. The rollout plan carries to Wednesday, half drafted, so start there while it's fresh.
 
 ### AI Suggested: Tomorrow's Top 3 (from last night's close)
-1. **Finish the rollout plan** — the passed test makes it the next gate <!--e:1-->
+1. **Finish the rollout plan** — The plan for turning the new tool on for everyone. The security test passed, so this is the next step. From: security test meeting with your manager, Nov 17 <!--e:1-->
 2. …
 
 ### AI Suggested: More for tomorrow (from last night's close)

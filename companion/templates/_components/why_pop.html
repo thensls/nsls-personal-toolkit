@@ -1,0 +1,10 @@
+{# What a task is and where it came from, on hovering its hours. Expects `why`
+   (see _extract_whys) and `est`. The parent carries class "nsls-why". #}
+<span class="nsls-why-pop" role="tooltip">
+  {% if why.renamed %}<span class="k">From the suggestion “{{ why.renamed }}”</span>{% endif %}
+  {% if why.what %}<span class="k">What this is</span>
+  <span class="v">{% for p in why.what %}{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer" draggable="false">{{ p.text }}</a>{% else %}{{ p.text }}{% endif %}{% endfor %}</span>{% endif %}
+  {% if why.source %}<span class="k">Where it came from</span>
+  <span class="v">{% for p in why.source %}{% if p.url %}<a href="{{ p.url }}" target="_blank" rel="noopener noreferrer" draggable="false">{{ p.text }}</a>{% else %}{{ p.text }}{% endif %}{% endfor %}</span>{% endif %}
+  {% if est %}<span class="h">Estimated hours left: {{ '%g'|format(est) }}</span>{% endif %}
+</span>
